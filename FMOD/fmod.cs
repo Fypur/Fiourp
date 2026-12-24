@@ -20,13 +20,7 @@ namespace FMOD
     public partial class VERSION
     {
         public const int number = 0x00020205;
-#if X64
-        public const string dll = "FMOD/64/fmod";
-#elif X32
-        public const string dll    = "FMOD/32/fmod";
-#else
-        public const string dll    = "FMOD/64/fmod";
-#endif
+        public const string dll    = "fmod"; // Resolved by Fiourp.FmodLoader
     }
 
     public class CONSTANTS
