@@ -8,7 +8,7 @@
 | Linux | `libfmod.so.13`, `libfmodstudio.so.13` | `libfmod.so.13.XX` and `libfmodstudio.so.13.XX`, renamed. Copy the real files: do not commit the SDK's symlinks (Windows checkouts turn them into text files). |
 | macOS | `libfmod.dylib`, `libfmodstudio.dylib` | `libfmodstudio.dylib` is patched, see below |
 
-`32/` only has the Windows DLLs (.NET doesn't run on 32-bit Linux or macOS).
+There is no 32-bit build: MonoGame doesn't ship 32-bit SDL2/OpenAL for Windows.
 
 ## Patching `libfmodstudio.dylib` after an FMOD update
 

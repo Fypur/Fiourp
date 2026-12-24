@@ -55,8 +55,8 @@ namespace Fiourp
 
         private static string GetPath(string name)
         {
-            string folder = Path.Combine(AppContext.BaseDirectory, "FMOD",
-                RuntimeInformation.ProcessArchitecture == Architecture.X86 ? "32" : "64");
+            // The macOS libraries are universal (Intel and Apple Silicon), the others are x64 only.
+            string folder = Path.Combine(AppContext.BaseDirectory, "FMOD", "64");
 
             if (OperatingSystem.IsWindows())
                 return Path.Combine(folder, name + ".dll");
