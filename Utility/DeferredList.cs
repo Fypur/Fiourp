@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Fiourp
 {
@@ -10,8 +11,8 @@ namespace Fiourp
     public class DeferredList<T>
     {
         private List<T> items = new();
-        private Stack<T> pendingAdd = new();
-        private Stack<T> pendingRemove = new();
+        private Queue<T> pendingAdd = new();
+        private Queue<T> pendingRemove = new();
 
         public IReadOnlyList<T> Items => items;
 
@@ -22,28 +23,30 @@ namespace Fiourp
             items.AddRange(initialItems);
         }
 
-        public void Add(T item) => pendingAdd.Push(item);
-        public void Remove(T item) => pendingRemove.Push(item);
-        public void ProcessChanges()
-        {
-            foreach (var item in pendingRemove) items.Remove(item);
-            foreach (var item in pendingAdd) items.Add(item);
-            pendingAdd.Clear();
-            pendingRemove.Clear();
-        }
+        public void Add(T item) => pendingAdd.Enqueue(item);
+        public void Remove(T item) => pendingRemove.Enqueue(item);
+        public void ProcessChanges() => ProcessChanges(null, null);
 
         public void ProcessChanges(Action<T> onAdded, Action<T> onRemoved)
         {
             while (pendingRemove.Count > 0)
             {
-                var item = pendingRemove.Pop();
+                var item = pendingRemove.Dequeue();
+
+                //Already removed, or removed before it was ever added: onRemoved must not run for it
+                if (!items.Contains(item))
+                {
+                    if (pendingAdd.Contains(item))
+                        pendingAdd = new Queue<T>(pendingAdd.Where((pending) => !EqualityComparer<T>.Default.Equals(pending, item)));
+                    continue;
+                }
 
                 onRemoved?.Invoke(item);
                 items.Remove(item);
             }
             while (pendingAdd.Count > 0)
             {
-                var item = pendingAdd.Pop();
+                var item = pendingAdd.Dequeue();
 
                 items.Add(item);
                 onAdded?.Invoke(item);

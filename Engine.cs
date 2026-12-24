@@ -36,13 +36,7 @@ namespace Fiourp
 
             //graphicsDevice.GraphicsDevice.SetRenderTargets(RenderTarget, PrimitivesRenderTarget);
 
-            if (XMLPath != "")
-            {
-                DataManager.Initialize(XMLPath);
-                Sprite.LoadAnimationXML(XMLPath);
-            }
-            else
-                DataManager.Initialize();
+            DataManager.Initialize(XMLPath);
 
             Audio.Initialize();
         }

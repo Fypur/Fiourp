@@ -25,7 +25,7 @@ namespace Fiourp
 
             Positions = positions;
             Times = timesBetweenPositions;
-            EasingFunction = easingfunction;
+            EasingFunction = easingfunction ?? Ease.None;
         }
 
         public CycleMover(Vector2 position, int width, int height, bool goingForwards, Vector2[] positions, float[] timesBetweenPositions, Func<float, float> easingfunction, out Vector2 initPos)
@@ -41,7 +41,7 @@ namespace Fiourp
 
             Positions = positions;
             Times = timesBetweenPositions;
-            EasingFunction = easingfunction;
+            EasingFunction = easingfunction ?? Ease.None;
 
             MovingTimer = new Timer(Times[currentIndex + (increment ? 0 : -1)] - currentTime, (timer) =>
             {

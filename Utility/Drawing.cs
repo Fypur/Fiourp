@@ -82,7 +82,10 @@ namespace Fiourp
             => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), null, Color.White, rotation, Vector2.Zero, SpriteEffects.None, layerDepth);
 
         public static void Draw(Texture2D texture, Vector2 position, Vector2 size, Color color, float rotation, Vector2 origin, SpriteEffects effects, float layerDepth)
-            => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), null, color, rotation, origin, effects, layerDepth);
+            => Draw(texture, position, size, null, color, rotation, origin, effects, layerDepth);
+
+        public static void Draw(Texture2D texture, Vector2 position, Vector2 size, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin, SpriteEffects effects, float layerDepth)
+            => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), sourceRectangle, color, rotation, origin, effects, layerDepth);
 
         public static void Draw(Texture2D texture, Rectangle destinationRectangle)
            => spriteBatch.Draw(texture, destinationRectangle, Color.White);

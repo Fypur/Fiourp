@@ -1,12 +1,11 @@
-﻿using Microsoft.Xna.Framework.Graphics;
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Fiourp
 {
     public class NineSliceRandom : NineSlice
     {
-        public List<Texture2D>
+        public List<Sprite>
             TopRight = new(), TopLeft = new(), BottomRight = new(), BottomLeft = new(),
             Top = new(), Left = new(), Right = new(), Bottom = new(),
             Fill = new();
@@ -24,11 +23,11 @@ namespace Fiourp
         protected override Sprite BottomTile { get => GetRandomTile(Bottom); }
         protected override Sprite FillTile { get => GetRandomTile(Fill); }
 
-        private Sprite GetRandomTile(List<Texture2D> list)
+        private Sprite GetRandomTile(List<Sprite> list)
         {
             if (list.Count == 0)
                 return null;
-            return new Sprite(list[random.Next(0, list.Count)]);
+            return list[random.Next(0, list.Count)];
         }
 
         public NineSliceRandom(int seed)

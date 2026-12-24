@@ -56,7 +56,7 @@ namespace Fiourp
             void DrawSlice(Sprite texture, Vector2 position, Point size)
             {
                 if (texture != null)
-                    Drawing.Draw(texture.Texture, position + sprite.Offset, size.ToVector2() * sprite.Scale, sprite.Color, sprite.Rotation, sprite.Origin, sprite.SpriteEffect, sprite.LayerDepth);
+                    Drawing.Draw(texture.Texture, position + sprite.Offset, size.ToVector2() * sprite.Scale, texture.SourceRectangle, sprite.Color, sprite.Rotation, sprite.Origin, sprite.SpriteEffect, sprite.LayerDepth);
             }
 
             DrawSlice(TopLeftTile, sprite.ParentEntity.Pos, Size(TopLeftTile));

@@ -47,7 +47,7 @@ namespace Fiourp
             ProcessEntityChanges();
         }
 
-        private void ProcessEntityChanges()
+        private void ProcessLookupLists()
         {
             deferredKinematics.ProcessChanges();
             deferredNonActorKinematics.ProcessChanges();
@@ -56,6 +56,12 @@ namespace Fiourp
 
             foreach (DeferredList<Entity> deferredList in Data.EntitiesByType.Values)
                 deferredList.ProcessChanges();
+        }
+
+        //Crashes if called while entities are being looped over, such as from an entity's Update
+        public void ProcessEntityChanges()
+        {
+            ProcessLookupLists();
 
             Data.Entities.ProcessChanges((entity) =>
             {
@@ -68,28 +74,26 @@ namespace Fiourp
                     entity.ParentMap = null;
                 }
                 );
+
+            //Entities created or destroyed during Awake and OnDestroy
+            ProcessLookupLists();
         }
 
         public virtual void Render()
         {
-            List<Entity> loopedEntities = new List<Entity>(Data.Entities.Items);
+            IReadOnlyList<Entity> entities = Data.Entities.Items;
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                MaxLayer = Math.Max(entities[i].Layer, MaxLayer);
+                MinLayer = Math.Min(entities[i].Layer, MinLayer);
+            }
 
             for (int l = MinLayer; l <= MaxLayer; l++)
             {
-                for (int i = loopedEntities.Count - 1; i >= 0; i--)
-                {
-                    if (i >= loopedEntities.Count)
-                        break;
-
-                    MaxLayer = Math.Max(loopedEntities[i].Layer, MaxLayer);
-                    MinLayer = Math.Min(loopedEntities[i].Layer, MinLayer); //technically the item with a new minimum layer will be renderered a frame too late, but I don't wanna loop twice to check for the actual minLayer at every render
-
-                    if (loopedEntities[i].Visible && loopedEntities[i].Layer == l)
-                    {
-                        loopedEntities[i].Render();
-                        loopedEntities.RemoveAt(i);
-                    }
-                }
+                for (int i = 0; i < entities.Count; i++)
+                    if (entities[i].Visible && entities[i].Layer == l)
+                        entities[i].Render();
 
                 if (l == 0)
                     BackgroundSystem.Render();
