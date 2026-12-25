@@ -13,13 +13,7 @@ namespace FMOD.Studio
 {
     public partial class STUDIO_VERSION
     {
-#if X64
-        public const string dll = "FMOD/64/fmodstudio";
-#elif X32
-        public const string dll    = "FMOD/32/fmodstudio";
-#else
-        public const string dll    = "FMOD/64/fmodstudio";
-#endif
+        public const string dll    = "fmodstudio"; // Resolved by Fiourp.FmodLoader
     }
 
     public enum STOP_MODE : int

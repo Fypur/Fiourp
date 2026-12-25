@@ -82,7 +82,10 @@ namespace Fiourp
             => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), null, Color.White, rotation, Vector2.Zero, SpriteEffects.None, layerDepth);
 
         public static void Draw(Texture2D texture, Vector2 position, Vector2 size, Color color, float rotation, Vector2 origin, SpriteEffects effects, float layerDepth)
-            => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), null, color, rotation, origin, effects, layerDepth);
+            => Draw(texture, position, size, null, color, rotation, origin, effects, layerDepth);
+
+        public static void Draw(Texture2D texture, Vector2 position, Vector2 size, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin, SpriteEffects effects, float layerDepth)
+            => spriteBatch.Draw(texture, new Rectangle(position.ToPoint(), size.ToPoint()), sourceRectangle, color, rotation, origin, effects, layerDepth);
 
         public static void Draw(Texture2D texture, Rectangle destinationRectangle)
            => spriteBatch.Draw(texture, destinationRectangle, Color.White);
@@ -100,15 +103,7 @@ namespace Fiourp
             => spriteBatch.Draw(PointTexture, rect, null, color, rotation, Vector2.Zero, SpriteEffects.None, 0);
 
         public static void DrawCircleEdge(Vector2 position, float radius, float theta, Color color, int thickness)
-        {
-            Vector2 previous = position + new Vector2(radius, 0);
-            for (float x = theta; x < 2 * Math.PI; x += theta)
-            {
-                Vector2 pos = position + new Vector2((float)(Math.Cos(x) * radius), (float)(Math.Sin(x) * radius));
-                DrawLine(pos, previous, color, thickness);
-                previous = pos;
-            }
-        }
+            => DrawArc(position, radius, 0, MathHelper.TwoPi, theta, color, thickness);
 
         public static void DrawArc(Vector2 middle, float radius, float angleStartRad, float angleEndRad, float theta, Color color, int thickness)
         {
@@ -124,6 +119,9 @@ namespace Fiourp
 
                 previous = pos;
             }
+
+            Vector2 end = middle + new Vector2((float)(Math.Cos(angleEndRad) * radius), (float)(Math.Sin(angleEndRad) * radius));
+            DrawLine(end, previous, color, thickness);
         }
 
         public static void DrawArc(Vector2 middle, float radius, Vector2 arcPos1, Vector2 arcPos2, float theta, Color color, int thickness)

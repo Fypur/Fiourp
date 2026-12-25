@@ -25,7 +25,7 @@ namespace Fiourp
 
             Positions = positions;
             Times = timesBetweenPositions;
-            EasingFunction = easingfunction;
+            EasingFunction = easingfunction ?? Ease.None;
         }
 
         public CycleMover(Vector2 position, int width, int height, bool goingForwards, Vector2[] positions, float[] timesBetweenPositions, Func<float, float> easingfunction, out Vector2 initPos)
@@ -41,7 +41,7 @@ namespace Fiourp
 
             Positions = positions;
             Times = timesBetweenPositions;
-            EasingFunction = easingfunction;
+            EasingFunction = easingfunction ?? Ease.None;
 
             MovingTimer = new Timer(Times[currentIndex + (increment ? 0 : -1)] - currentTime, (timer) =>
             {
@@ -157,11 +157,7 @@ namespace Fiourp
         }
 
         void MoveParentTo(Vector2 position)
-        {
-            if (ParentEntity is Actor actor) actor.MoveTo(position);
-            else if (ParentEntity is MovingSolid solid) solid.MoveTo(position);
-            else throw new Exception("No moving function found for parentEntity");
-        }
+            => ParentEntity.Move(position - ParentEntity.Pos);
 
         public override void Removed()
         {

@@ -1,5 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using System.Collections.Generic;
 
 namespace Fiourp
 {
@@ -14,6 +13,7 @@ namespace Fiourp
         public bool DebugDraw = true;
 
         public abstract Rectangle Bounds { get; }
+        public virtual Vector2 LocalMiddle => new Vector2(Bounds.Width / 2, Bounds.Height / 2);
 
         public abstract bool CollideRaw(Collider other);
         public abstract bool Contains(Vector2 point);
@@ -24,38 +24,6 @@ namespace Fiourp
                 return false;
 
             return CollideRaw(other);
-        }
-
-        public bool Collide(Entity entity)
-            => Collide(entity.Collider);
-
-        public bool CollideAt(Vector2 position)
-            => CollideAt(new List<Entity>(Engine.CurrentMap.Data.Solids), position, out _);
-
-        public bool CollideAt(List<Entity> checkedEntities, Vector2 position)
-            => CollideAt(checkedEntities, position, out _);
-
-        public bool CollideAt(Entity entity, Vector2 position)
-            => CollideAt(new List<Entity>() { entity }, position);
-
-        public bool CollideAt(List<Entity> checkedEntities, Vector2 position, out Entity collidedEntity)
-        {
-            Vector2 oldPos = ParentEntity.Pos;
-            ParentEntity.Pos = position;
-            Update();
-            collidedEntity = null;
-
-            foreach (Entity e in checkedEntities)
-                if (Collide(e) && e != ParentEntity)
-                {
-                    ParentEntity.Pos = oldPos;
-                    collidedEntity = e;
-                    return true;
-                }
-
-            ParentEntity.Pos = oldPos;
-            Update();
-            return false;
         }
 
         public override void Render()

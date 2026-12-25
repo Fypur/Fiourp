@@ -13,6 +13,7 @@ namespace Fiourp
 
         public static void Initialize()
         {
+            FmodLoader.Register();
             FMOD.Studio.System.create(out system);
 #if RELEASE
             RESULT result = system.initialize(1024, FMOD.Studio.INITFLAGS.NORMAL, FMOD.INITFLAGS.NORMAL, IntPtr.Zero);

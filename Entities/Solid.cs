@@ -4,29 +4,28 @@ using System.Collections.Generic;
 
 namespace Fiourp
 {
-    public abstract class MovingSolid : Solid
+    public abstract class Solid : Kinematic
     {
-        public Vector2 Velocity;
+        protected AABBCollider AABBCollider => (AABBCollider)Collider;
         protected List<Actor> ridingActors;
 
-        public override Vector2 ExactPos
-        {
-            get => new Vector2(Pos.X + xRemainder, Pos.Y + yRemainder);
-            set { Pos = VectorHelper.Floor(value); xRemainder = value.X - (float)Math.Floor(value.X); yRemainder = value.Y - (float)Math.Floor(value.Y); }
-        }
-        private float xRemainder;
-        private float yRemainder;
+        public Solid(Vector2 position, AABBCollider collider, Color color) : this(position, collider, new Sprite(color)) { }
+        public Solid(Vector2 position, AABBCollider collider, Sprite sprite) : base(position, collider, sprite)
+        { }
 
-        public MovingSolid(Vector2 position, int width, int height, Sprite sprite) : base(position, width, height, sprite) { }
-        public MovingSolid(Vector2 position, int width, int height, Color color) : base(position, width, height, color) { }
+        public override Vector2 Move(Vector2 vector)
+            => Move(vector.X, vector.Y, ParentMap.Actors);
 
-        public void Move(Vector2 vector)
-            => Move(vector.X, vector.Y);
+        public void Move(float x, float y)
+            => Move(x, y, ParentMap.Actors);
 
-        public virtual void Move(float x, float y)
+        public Vector2 Move(float x, float y, IEnumerable<Actor> actors)
         {
             xRemainder += x;
             yRemainder += y;
+
+            foreach (Entity child in Children)
+                child.Move(new Vector2(x, y));
 
             int moveX = (int)Math.Floor(xRemainder);
             int moveY = (int)Math.Floor(yRemainder);
@@ -37,12 +36,12 @@ namespace Fiourp
                 xRemainder -= moveX;
                 Pos.Y += moveY;
                 yRemainder -= moveY;
-                return;
+                return new Vector2(x, y);
             }
 
-            if (moveX == 0 && moveY == 0) return;
+            if (moveX == 0 && moveY == 0) return new Vector2(x, y);
 
-            List<Actor> ridingActors = GetAllRidingActors();
+            List<Actor> ridingActors = GetAllRidingActors(actors);
             List<Actor> ridingActorsX = new List<Actor>(ridingActors);
 
             Collider.Collidable = false;
@@ -52,15 +51,14 @@ namespace Fiourp
                 xRemainder -= moveX;
                 Pos.X += moveX;
 
-                for (int i = Engine.CurrentMap.Data.Actors.Count - 1; i >= 0; i--)
+                foreach (Actor actor in actors)
                 {
-                    Actor actor = Engine.CurrentMap.Data.Actors[i];
-                    if (Collider.Collide(actor))
+                    if (Collider.Collide(actor.Collider))
                     {
                         if (moveX > 0)
-                            actor.MoveX(Pos.X + Width - actor.Pos.X, actor.Squish);
+                            actor.MoveX(Pos.X + Collider.Bounds.Width - actor.Pos.X, (k) => actor.Squish());
                         else
-                            actor.MoveX(Pos.X - actor.Pos.X - actor.Width, actor.Squish);
+                            actor.MoveX(Pos.X - actor.Pos.X - actor.Collider.Bounds.Width, (k) => actor.Squish());
 
                         actor.LiftSpeed = new Vector2(moveX / Engine.Deltatime, actor.LiftSpeed.Y);
                         if (ridingActorsX.Contains(actor))
@@ -80,15 +78,14 @@ namespace Fiourp
                 yRemainder -= moveY;
                 Pos.Y += moveY;
 
-                for (int i = Engine.CurrentMap.Data.Actors.Count - 1; i >= 0; i--)
+                foreach (Actor actor in actors)
                 {
-                    Actor actor = Engine.CurrentMap.Data.Actors[i];
-                    if (Collider.Collide(actor))
+                    if (Collider.Collide(actor.Collider))
                     {
                         if (moveY > 0)
-                            actor.MoveY(Pos.Y + Height - actor.Pos.Y, actor.Squish);
+                            actor.MoveY(Pos.Y + Collider.Bounds.Height - actor.Pos.Y, (k) => actor.Squish());
                         else
-                            actor.MoveY(Pos.Y - actor.Pos.Y - actor.Height, actor.Squish);
+                            actor.MoveY(Pos.Y - actor.Pos.Y - actor.Collider.Bounds.Height, (k) => actor.Squish());
 
                         actor.LiftSpeed = new Vector2(actor.LiftSpeed.X, moveY / Engine.Deltatime);
                         if (ridingActors.Contains(actor))
@@ -104,12 +101,15 @@ namespace Fiourp
             }
 
             Collider.Collidable = true;
+            return new Vector2(x, y);
         }
 
         public void MoveCollideSolids(Vector2 amount, Action CallbackOnCollisionX = null, Action CallbackOnCollisionY = null)
-            => MoveCollideSolids(amount.X, amount.Y, CallbackOnCollisionX, CallbackOnCollisionY);
+            => MoveCollideSolids(amount.X, amount.Y, ParentMap.Actors, ParentMap.NonActorKinematics, CallbackOnCollisionX, CallbackOnCollisionY);
+        public void MoveCollideSolids(Vector2 amount, IEnumerable<Actor> actors, IEnumerable<Kinematic> otherKinematics, Action CallbackOnCollisionX = null, Action CallbackOnCollisionY = null)
+            => MoveCollideSolids(amount.X, amount.Y, actors, otherKinematics, CallbackOnCollisionX, CallbackOnCollisionY);
 
-        public void MoveCollideSolids(float amountX, float amountY, Action CallbackOnCollisionX = null, Action CallbackOnCollisionY = null)
+        public void MoveCollideSolids(float amountX, float amountY, IEnumerable<Actor> actors, IEnumerable<Kinematic> otherSolids, Action CallbackOnCollisionX = null, Action CallbackOnCollisionY = null)
         {
             float finalX = 0;
             float finalY = 0;
@@ -124,20 +124,13 @@ namespace Fiourp
 
                 while (move != 0)
                 {
-                    //if (!Collider.CollideAt(new List<Entity>(Engine.CurrentMap.Data.Solids), Pos + new Vector2(finalX + sign, 0), out Entity other))
-                    if (!Collider.CollideAt(new List<Entity>(Engine.CurrentMap.Data.Platforms), Pos + new Vector2(finalX + sign, 0), out Entity other))
+                    if (!CollideAt(otherSolids, Pos + new Vector2(finalX + sign, 0), out Kinematic other))
                     {
                         finalX += sign;
                         move -= sign;
-
                     }
                     else
                     {
-                        /*if (move > 0)
-                            finalX = other.Pos.X - Pos.X - Width;
-                        else
-                            finalX = other.Pos.X + other.Width - Pos.X;*/
-
                         xRemainder = 0;
                         CallbackOnCollisionX?.Invoke();
                         break;
@@ -145,7 +138,6 @@ namespace Fiourp
                 }
             }
 
-            //throw new Exception("The remainder is negative and it messes with positions with switches between positive and negative values");
             yRemainder += amountY;
             move = (int)Math.Floor(yRemainder);
 
@@ -156,19 +148,13 @@ namespace Fiourp
 
                 while (move != 0)
                 {
-                    //if (!Collider.CollideAt(new List<Entity>(Engine.CurrentMap.Data.Solids), Pos + new Vector2(0, finalY + sign), out Entity other))
-                    if (!Collider.CollideAt(new List<Entity>(Engine.CurrentMap.Data.Platforms), Pos + new Vector2(0, finalY + sign), out Entity other))
+                    if (!CollideAt(otherSolids, Pos + new Vector2(0, finalY + sign), out Kinematic other))
                     {
                         finalY += sign;
                         move -= sign;
                     }
                     else
                     {
-                        /*if (move > 0)
-                            finalY = other.Pos.Y - Pos.Y - Height;
-                        else
-                            finalY = other.Pos.Y + other.Height - Pos.Y;*/
-
                         yRemainder = 0;
                         CallbackOnCollisionY?.Invoke();
                         break;
@@ -176,25 +162,33 @@ namespace Fiourp
                 }
             }
 
-            Move(finalX, finalY);
+            Move(finalX, finalY, actors);
         }
 
-        public void MoveTo(Vector2 pos)
-        {
-            Move(pos.X - ExactPos.X, pos.Y - ExactPos.Y);
-        }
-
-        private List<Actor> GetAllRidingActors()
+        private List<Actor> GetAllRidingActors(IEnumerable<Actor> actors)
         {
             List<Actor> ridingActors = new List<Actor>();
 
-            foreach (Actor a in Engine.CurrentMap.Data.Actors)
+            foreach (Actor a in actors)
             {
                 if (a.IsRiding(this))
                     ridingActors.Add(a);
             }
 
             return ridingActors;
+        }
+
+        public Solid AddChild(Solid child)
+        {
+            Children.Add(child);
+            child.Parent = this;
+            return child;
+        }
+
+        public void RemoveChild(Solid child)
+        {
+            Children.Remove(child);
+            child.Parent = null;
         }
     }
 }
