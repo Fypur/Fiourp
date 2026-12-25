@@ -6,44 +6,25 @@ namespace Fiourp
 {
     public static class Collision
     {
-        public static bool RotatedRectCircle(Vector2[] boxCoords, Vector2 cPosition, float cRadius)
+        public static bool RotatedRectCircle(Vector2[] boxCoords, Vector2 circleCenter, float circleRadius)
         {
-            if (boxCoords.Length != 4)
-                throw new Exception("Rect vertices are not set properly, Rectangle has more or less than 4 vertices");
+            Vector2 boxTopSide = boxCoords[1] - boxCoords[0];
+            Vector2 boxLeftSide = boxCoords[3] - boxCoords[0];
+            float boxWidth = boxTopSide.Length();
+            float boxHeight = boxLeftSide.Length();
 
-            //Calculate the circle coordinates in the boxes relative coordinate system, then simply use Rect Circle with the box at position (0, 0)
-            //We basically rotate the circle instead of the rectangle
-            Vector2 p1 = boxCoords[1] - boxCoords[0]; //right
-            Vector2 p2 = boxCoords[3] - boxCoords[0]; //down
+            //In the box's own axes, the box is a plain rectangle from (0, 0) to (width, height)
+            Vector2 cornerToCircle = circleCenter - boxCoords[0];
+            Vector2 circleCenterInBox = new Vector2(Vector2.Dot(cornerToCircle, boxTopSide) / boxWidth, Vector2.Dot(cornerToCircle, boxLeftSide) / boxHeight);
 
-            Vector2 relativeCircPos = cPosition - boxCoords[0];
-            Vector2 rectCoordSysCirclePos = new Vector2(p1.X * relativeCircPos.X + p2.X * relativeCircPos.Y, p1.Y * relativeCircPos.X + p2.Y * relativeCircPos.Y);
-
-            return RectCircle(new Rectangle(0, 0, 1, 1), rectCoordSysCirclePos, cRadius);
+            Vector2 closestPointInBox = Vector2.Clamp(circleCenterInBox, Vector2.Zero, new Vector2(boxWidth, boxHeight));
+            return Vector2.DistanceSquared(closestPointInBox, circleCenterInBox) < circleRadius * circleRadius;
         }
 
-        public static bool RectCircle(Rectangle rect, Vector2 cPosition, float cRadius)
+        public static bool RectCircle(Rectangle rect, Vector2 circleCenter, float circleRadius)
         {
-            Vector2 halfSize = new Vector2(rect.Width / 2, rect.Height / 2);
-
-            float distX = Math.Abs(cPosition.X - (rect.Left + halfSize.X));
-            float distY = Math.Abs(cPosition.Y - (rect.Top + halfSize.Y));
-
-            if (distX >= cRadius + halfSize.X || distY >= cRadius + halfSize.Y)
-                return false;
-            if (distX < halfSize.X && distY < halfSize.Y)
-                return true;
-
-            distX -= halfSize.X;
-            distY -= halfSize.Y;
-
-            if (distX <= halfSize.X || distY <= halfSize.Y)
-                return true;
-
-            if (distX * distX + distY * distY < cRadius * cRadius)
-                return true;
-
-            return false;
+            Vector2 closestPointInRect = Vector2.Clamp(circleCenter, rect.Location.ToVector2(), (rect.Location + rect.Size).ToVector2());
+            return Vector2.DistanceSquared(closestPointInRect, circleCenter) < circleRadius * circleRadius;
         }
 
         public class SATOutput
