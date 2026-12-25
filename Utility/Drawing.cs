@@ -459,6 +459,25 @@ namespace Fiourp
             shapesCount++;
         }
 
+        //Points must go around the polygon in order, in either direction
+        public static void DrawConvexPolygon(IList<Vector2> points, Color color)
+        {
+            EnsureSpace(points.Count, (points.Count - 2) * 3);
+
+            int firstVertex = vertexCount;
+            foreach (Vector2 point in points)
+                vertices[vertexCount++] = new VertexPositionColor(new Vector3(point, 0), color);
+
+            for (int i = 1; i < points.Count - 1; i++)
+            {
+                indices[indicesCount++] = firstVertex;
+                indices[indicesCount++] = firstVertex + i;
+                indices[indicesCount++] = firstVertex + i + 1;
+            }
+
+            shapesCount++;
+        }
+
         public static void DebugString()
         {
 #if DEBUG

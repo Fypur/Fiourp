@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
+using System.Collections.Generic;
 
 namespace Fiourp
 {
@@ -27,151 +28,129 @@ namespace Fiourp
             lightNum++;
         }
 
-
         public static void FlushLights(GridCollider grid)
         {
+            int chunkWidth = grid.ChunkSize * grid.TileWidth;
+            int chunkHeight = grid.ChunkSize * grid.TileHeight;
+
             for (int i = 0; i < lightNum; i++)
             {
-                Light l = lights[i];
+                Light light = lights[i];
 
+                light.DrawRenderTarget();
 
-                l.DrawRenderTarget();
-
-                if (!l.CollideWithWalls)
+                if (!light.CollideWithWalls)
                     continue;
 
                 for (int y = 0; y < grid.ChunksEdge.GetLength(0); y++)
                     for (int x = 0; x < grid.ChunksEdge.GetLength(1); x++)
                     {
-
-                        if (!Collision.RectCircle(
-                            new Rectangle((int)grid.ParentEntity.Pos.X + x * grid.ChunkSize * grid.TileWidth, (int)grid.ParentEntity.Pos.Y + y * grid.ChunkSize * grid.TileHeight, grid.ChunkSize * grid.TileWidth, grid.ChunkSize * grid.TileHeight),
-                            lights[i].WorldPosition, lights[i].Size))
+                        Rectangle chunk = new Rectangle((int)grid.ParentEntity.Pos.X + x * chunkWidth, (int)grid.ParentEntity.Pos.Y + y * chunkHeight, chunkWidth, chunkHeight);
+                        if (!Collision.RectCircle(chunk, light.WorldPosition, light.Size))
                             continue;
 
-                        foreach (int[] edge in grid.ChunksEdge[y, x])
-                        {
-                            Vector2 lightWorldPos = lights[i].WorldPosition;
-                            Vector2 edgePos1 = new Vector2(edge[0] * grid.TileWidth, edge[1] * grid.TileHeight) + grid.ParentEntity.Pos;
-                            Vector2 edgePos2 = new Vector2(edge[2] * grid.TileWidth, edge[3] * grid.TileHeight) + grid.ParentEntity.Pos;
-                            Vector2 maxL = new Vector2(MaxLightSize);
-
-                            Vector2[] intersection = Collision.LineCircleIntersection(edgePos1, edgePos2, l.WorldPosition, l.Size);
-
-                            if (intersection.Length == 0 && (Vector2.DistanceSquared(edgePos1, lightWorldPos) > l.Size * l.Size && Vector2.DistanceSquared(edgePos2, lightWorldPos) > l.Size * l.Size))
-                                continue;
-
-
-                            edgePos1 += maxL / 2 - lightWorldPos;
-                            edgePos2 += maxL / 2 - lightWorldPos;
-
-                            Vector2.Clamp(edgePos1, Vector2.Zero, Vector2.One * MaxLightSize);
-                            Vector2.Clamp(edgePos2, Vector2.Zero, Vector2.One * MaxLightSize);
-
-                            edgePos1 -= maxL / 2 - lightWorldPos;
-                            edgePos2 -= maxL / 2 - lightWorldPos;
-
-
-
-
-                            Vector2 projectedEdgePos1 = (edgePos1 - lightWorldPos).Normalized() * MaxLightSize * 2f + maxL / 2;
-                            Vector2 projectedEdgePos2 = (edgePos2 - lightWorldPos).Normalized() * MaxLightSize * 2f + maxL / 2;
-
-                            if (!TestIntersect(ref projectedEdgePos1, Vector2.Zero, maxL.OnlyX()))
-                                if (!TestIntersect(ref projectedEdgePos1, Vector2.Zero, maxL.OnlyY()))
-                                    if (!TestIntersect(ref projectedEdgePos1, maxL.OnlyX(), maxL))
-                                        TestIntersect(ref projectedEdgePos1, maxL.OnlyY(), maxL);
-
-                            if (!TestIntersect(ref projectedEdgePos2, Vector2.Zero, maxL.OnlyX()))
-                                if (!TestIntersect(ref projectedEdgePos2, Vector2.Zero, maxL.OnlyY()))
-                                    if (!TestIntersect(ref projectedEdgePos2, maxL.OnlyX(), maxL))
-                                        TestIntersect(ref projectedEdgePos2, maxL.OnlyY(), maxL);
-
-                            bool TestIntersect(ref Vector2 pos, Vector2 box1, Vector2 box2)
-                            {
-                                var v = Collision.LineIntersection(maxL / 2, pos, box1, box2);
-                                if (v is Vector2 u)
-                                {
-                                    pos = u;
-                                    return true;
-                                }
-
-                                return false;
-                            }
-
-                            Vector2 midProjected = (projectedEdgePos1 + projectedEdgePos2) / 2;
-                            Vector2 diff = VectorHelper.Abs(projectedEdgePos1 - projectedEdgePos2);
-
-                            projectedEdgePos1 += lights[i].RenderTargetPosition;
-                            projectedEdgePos2 += lights[i].RenderTargetPosition;
-
-                            //Debug.PointUpdate(Color.Orange, edgePos1 - lightWorldPos + lights[i].RenderTargetPosition + maxL / 2, edgePos2 - lightWorldPos + lights[i].RenderTargetPosition + maxL / 2);
-                            //Debug.PointUpdate(Color.Yellow, projectedEdgePos1, projectedEdgePos2);
-
-                            //Drawing.DrawQuad(pos3, pos4, l.RenderTargetPosition + maxL.OnlyY(), l.RenderTargetPosition + maxL, Color.Transparent);
-                            if (midProjected.X != 0 && midProjected.Y != 0 && Vector2.DistanceSquared(midProjected, maxL / 2) < l.Size * l.Size)
-                            {
-
-                                //Debug.LogUpdate(mid);
-                                if (diff.X == MaxLightSize)
-                                {
-                                    if (midProjected.Y < MaxLightSize / 2)
-                                        Drawing.DrawQuad(projectedEdgePos1, projectedEdgePos2, l.RenderTargetPosition + maxL.OnlyX(), l.RenderTargetPosition, Color.Transparent); //Top
-                                    else
-                                        Drawing.DrawQuad(projectedEdgePos1, projectedEdgePos2, l.RenderTargetPosition + maxL.OnlyY(), l.RenderTargetPosition + maxL, Color.Transparent); //Bottom
-                                }
-
-                                if (diff.Y == MaxLightSize)
-                                {
-                                    //Debug.PointUpdate(Color.Orange, pos1, pos2);
-                                    if (midProjected.X < MaxLightSize / 2)
-                                        Drawing.DrawQuad(projectedEdgePos1, projectedEdgePos2, l.RenderTargetPosition, l.RenderTargetPosition + maxL.OnlyY(), Color.Transparent); //Left
-                                    else
-                                        Drawing.DrawQuad(projectedEdgePos1, projectedEdgePos2, l.RenderTargetPosition + maxL.OnlyX(), l.RenderTargetPosition + maxL, Color.Transparent); //Right
-                                }
-                            }
-
-
-
-
-                            //Debug.PointUpdate(Color.Orange, edgePos1, edgePos2);
-                            //Debug.PointUpdate(Color.Orange, projectedEdgePos1 + l.WorldPosition - l.RenderTargetPosition, projectedEdgePos2 + l.WorldPosition - l.RenderTargetPosition);
-
-                            //Debug.PointUpdate(Color.Orange, pos1, pos2, pos3 + center - new Vector2(maxLightSize) / 2 - l.RenderTargetPosition, pos4 + center - new Vector2(maxLightSize) / 2 - l.RenderTargetPosition);
-                            //Debug.PointUpdate(Color.Orange, mid + center - new Vector2(maxLightSize) / 2);
-                            //Debug.LogUpdate(Input.MousePos);
-
-
-                            edgePos1 += maxL / 2 - lightWorldPos;
-                            edgePos2 += maxL / 2 - lightWorldPos;
-
-                            Vector2.Clamp(edgePos1, Vector2.Zero, Vector2.One * MaxLightSize);
-                            Vector2.Clamp(edgePos2, Vector2.Zero, Vector2.One * MaxLightSize);
-
-                            edgePos1 += lights[i].RenderTargetPosition;
-                            edgePos2 += lights[i].RenderTargetPosition;
-
-
-
-                            //Debug.PointUpdate(Color.Orange, pos1, pos2, pos3, pos4);
-
-                            //Drawing.DrawLine(pos1, pos2, Color.Orange);dq
-                            //Debug.PointUpdate(Color.Orange, pos1, pos2);
-
-                            //pos1 -= center + new Vector2(maxLightSize) + lights[i].WorldPosition; ;
-                            //pos1 = Vector2.One * 100;
-                            //pos1 += new Vector2(maxLightSize) + lights[i].WorldPosition;
-
-                            //Drawing.DrawQuad(edgePos1, edgePos1 + new Vector2(5, 0), edgePos1 + new Vector2(5, 5), edgePos1 + new Vector2(0, 5), Color.Blue);
-
-
-
-                            //Drawing.DrawQuad(edgePos1, edgePos2, projectedEdgePos2, projectedEdgePos1, Color.Transparent);
-                            Drawing.DrawQuad(projectedEdgePos2, projectedEdgePos1, edgePos1, edgePos2, Color.Transparent);
-                        }
+                        foreach (GridEdge edge in grid.ChunksEdge[y, x])
+                            CastEdgeShadow(light, edge, grid);
                     }
             }
+        }
 
+        //Shadows are computed in the light's cell of the render target, where the light is always at the center
+        private static readonly Vector2 lightPositionInCell = new Vector2(MaxLightSize / 2);
+        private static readonly Vector2[] cellCorners = { Vector2.Zero, new Vector2(MaxLightSize, 0), new Vector2(MaxLightSize), new Vector2(0, MaxLightSize) };
+
+        //Closer than this, float precision can't tell which side of the edge the light is on
+        private const float LightOnEdgeLineTolerance = 0.01f;
+
+        private static void CastEdgeShadow(Light light, GridEdge edge, GridCollider grid)
+        {
+            Vector2 worldToCell = lightPositionInCell - light.WorldPosition;
+            Vector2 edgeStart = grid.ParentEntity.Pos + edge.Start.ToVector2() * grid.GridSize + worldToCell;
+            Vector2 edgeEnd = grid.ParentEntity.Pos + edge.End.ToVector2() * grid.GridSize + worldToCell;
+
+            float lightDistanceInFrontOfEdge = Vector2.Dot(edgeStart - lightPositionInCell, edge.TowardsSolid);
+            bool lightBehindEdge = lightDistanceInFrontOfEdge < -LightOnEdgeLineTolerance;
+            if (lightBehindEdge)
+                return;
+
+            Vector2 closestPointOnEdge = VectorHelper.ClosestOnSegment(lightPositionInCell, edgeStart, edgeEnd);
+            float lightToEdgeDistance = Vector2.Distance(lightPositionInCell, closestPointOnEdge);
+            if (lightToEdgeDistance > light.Size)
+                return;
+
+            //Grid edges are horizontal or vertical, so once we know the edge reaches the light, clamping cuts it at the cell border
+            edgeStart = Vector2.Clamp(edgeStart, Vector2.Zero, new Vector2(MaxLightSize));
+            edgeEnd = Vector2.Clamp(edgeEnd, Vector2.Zero, new Vector2(MaxLightSize));
+
+            Vector2 lightToEdgeStart = edgeStart - lightPositionInCell;
+            Vector2 lightToEdgeEnd = edgeEnd - lightPositionInCell;
+
+            //The light is always in front of the edge, so the way the rays turn from the edge start to the edge end only depends on the edge.
+            //Reading it from the edge stays exact even when the light sits on the edge
+            int turnDirection = Math.Sign(VectorHelper.Cross(edge.TowardsSolid, edgeEnd - edgeStart));
+
+            float shadowAngle;
+            if (lightDistanceInFrontOfEdge > LightOnEdgeLineTolerance)
+                shadowAngle = Math.Abs(VectorHelper.GetAngle(lightToEdgeStart, lightToEdgeEnd));
+            else
+            {
+                //The light sits on the edge's line: between the edge's ends, the whole solid side is in shadow.
+                //At or past an end, the rays all run along the edge and the shadow has no width
+                bool lightStrictlyBetweenEdgeEnds = lightToEdgeDistance <= LightOnEdgeLineTolerance
+                    && lightToEdgeStart.Length() > LightOnEdgeLineTolerance
+                    && lightToEdgeEnd.Length() > LightOnEdgeLineTolerance;
+
+                if (!lightStrictlyBetweenEdgeEnds)
+                    return;
+
+                shadowAngle = MathHelper.Pi;
+            }
+
+            List<Vector2> shadow = new() { edgeStart, ProjectOntoCellBorder(lightToEdgeStart) };
+            shadow.AddRange(CellCornersInShadow(lightToEdgeStart, shadowAngle, turnDirection));
+            shadow.Add(ProjectOntoCellBorder(lightToEdgeEnd));
+            shadow.Add(edgeEnd);
+
+            for (int i = 0; i < shadow.Count; i++)
+                shadow[i] += light.RenderTargetPosition;
+
+            Drawing.DrawConvexPolygon(shadow, Color.Transparent);
+        }
+
+        //The cell border is where the bigger of |x| and |y| from the light reaches half the cell
+        private static Vector2 ProjectOntoCellBorder(Vector2 direction)
+        {
+            float biggerComponent = Math.Max(Math.Abs(direction.X), Math.Abs(direction.Y));
+            return lightPositionInCell + direction * (MaxLightSize / 2 / biggerComponent);
+        }
+
+        private static List<Vector2> CellCornersInShadow(Vector2 lightToEdgeStart, float shadowAngle, int turnDirection)
+        {
+            List<Vector2> cornersInShadow = new();
+            List<float> cornerAngles = new();
+
+            foreach (Vector2 corner in cellCorners)
+            {
+                float angleFromEdgeStart = TurnAngle(lightToEdgeStart, corner - lightPositionInCell, turnDirection);
+                if (angleFromEdgeStart >= shadowAngle)
+                    continue;
+
+                int sortedIndex = 0;
+                while (sortedIndex < cornerAngles.Count && cornerAngles[sortedIndex] < angleFromEdgeStart)
+                    sortedIndex++;
+
+                cornersInShadow.Insert(sortedIndex, corner);
+                cornerAngles.Insert(sortedIndex, angleFromEdgeStart);
+            }
+
+            return cornersInShadow;
+        }
+
+        //Angle to turn from "from" to "to" when only turning in turnDirection (1 clockwise, -1 counterclockwise), between 0 and 2 Pi
+        private static float TurnAngle(Vector2 from, Vector2 to, int turnDirection)
+        {
+            float angle = VectorHelper.GetAngle(from, to) * turnDirection;
+            return angle < 0 ? angle + MathHelper.TwoPi : angle;
         }
 
         public static void DrawAllLights()

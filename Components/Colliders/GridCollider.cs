@@ -19,8 +19,8 @@ namespace Fiourp
 
         public Vector2[] Corners { get; private set; }
         public Vector2[] InsideCorners { get; private set; }
-        public List<int[]> Edges { get; private set; }
-        public List<int[]>[,] ChunksEdge { get; private set; }
+        public List<GridEdge> Edges { get; private set; }
+        public List<GridEdge>[,] ChunksEdge { get; private set; }
 
 
         private AABBCollider box;
@@ -40,7 +40,7 @@ namespace Fiourp
             Corners = GetLevelCorners();
             InsideCorners = GetLevelInsideCorners();
 
-            ChunksEdge = new List<int[]>[(int)Math.Ceiling(GridLayout.GetLength(0) / (float)ChunkSize), (int)Math.Ceiling(GridLayout.GetLength(1) / (float)ChunkSize)];
+            ChunksEdge = new List<GridEdge>[(int)Math.Ceiling(GridLayout.GetLength(0) / (float)ChunkSize), (int)Math.Ceiling(GridLayout.GetLength(1) / (float)ChunkSize)];
             Edges = GetEdges();
 
             box = (AABBCollider)ParentEntity.AddComponent(new AABBCollider(LocalPos, TileWidth, TileHeight));
@@ -182,9 +182,9 @@ namespace Fiourp
             return points.ToArray();
         }
 
-        public List<int[]> GetEdges()
+        public List<GridEdge> GetEdges()
         {
-            List<int[]> edges = new();
+            List<GridEdge> edges = new();
 
             for (int y = 0; y < GridLayout.GetLength(0); y++)
                 for (int x = 0; x < GridLayout.GetLength(1); x++)
@@ -198,7 +198,7 @@ namespace Fiourp
                             while (GetLayout(xMove, y) && !GetLayout(xMove, y - 1))
                                 xMove++;
 
-                            edges.Add(new int[4] { x, y, xMove, y });
+                            edges.Add(new GridEdge(new Point(x, y), new Point(xMove, y), Direction.Down));
                         }
 
                         //Bottom
@@ -208,7 +208,7 @@ namespace Fiourp
                             while (GetLayout(xMove, y) && !GetLayout(xMove, y + 1))
                                 xMove++;
 
-                            edges.Add(new int[4] { x, y + 1, xMove, y + 1 });
+                            edges.Add(new GridEdge(new Point(x, y + 1), new Point(xMove, y + 1), Direction.Up));
                         }
 
                         //Left
@@ -218,7 +218,7 @@ namespace Fiourp
                             while (GetLayout(x, yMove) && !GetLayout(x - 1, yMove))
                                 yMove++;
 
-                            edges.Add(new int[4] { x, y, x, yMove });
+                            edges.Add(new GridEdge(new Point(x, y), new Point(x, yMove), Direction.Right));
                         }
 
                         //Right
@@ -228,7 +228,7 @@ namespace Fiourp
                             while (GetLayout(x, yMove) && !GetLayout(x + 1, yMove))
                                 yMove++;
 
-                            edges.Add(new int[4] { x + 1, y, x + 1, yMove });
+                            edges.Add(new GridEdge(new Point(x + 1, y), new Point(x + 1, yMove), Direction.Left));
                         }
                     }
                 }
@@ -236,16 +236,16 @@ namespace Fiourp
 
             for (int x = 0; x < ChunksEdge.GetLength(1); x++)
                 for (int y = 0; y < ChunksEdge.GetLength(0); y++)
-                    ChunksEdge[y, x] = new List<int[]>();
+                    ChunksEdge[y, x] = new List<GridEdge>();
 
             bool chunkdivisibleX = GridLayout.GetLength(1) % ChunkSize == 0;
             bool chunkdivisibleY = GridLayout.GetLength(0) % ChunkSize == 0;
-            foreach (int[] edge in edges)
+            foreach (GridEdge edge in edges)
             {
-                int chunk1x = edge[0] / ChunkSize + (edge[0] == GridLayout.GetLength(1) && chunkdivisibleX ? -1 : 0);
-                int chunk1y = edge[1] / ChunkSize + (edge[1] == GridLayout.GetLength(0) && chunkdivisibleY ? -1 : 0);
-                int chunk2x = edge[2] / ChunkSize + (edge[2] % ChunkSize == 0 && edge[2] != 0 ? -1 : 0);
-                int chunk2y = edge[3] / ChunkSize + (edge[3] % ChunkSize == 0 && edge[3] != 0 ? -1 : 0);
+                int chunk1x = edge.Start.X / ChunkSize + (edge.Start.X == GridLayout.GetLength(1) && chunkdivisibleX ? -1 : 0);
+                int chunk1y = edge.Start.Y / ChunkSize + (edge.Start.Y == GridLayout.GetLength(0) && chunkdivisibleY ? -1 : 0);
+                int chunk2x = edge.End.X / ChunkSize + (edge.End.X % ChunkSize == 0 && edge.End.X != 0 ? -1 : 0);
+                int chunk2y = edge.End.Y / ChunkSize + (edge.End.Y % ChunkSize == 0 && edge.End.Y != 0 ? -1 : 0);
 
 
                 ChunksEdge[chunk1y, chunk1x].Add(edge);
@@ -258,9 +258,6 @@ namespace Fiourp
                     for (int i = chunk1y + 1; i <= chunk2y; i++)
                         ChunksEdge[i, chunk1x].Add(edge);
             }
-
-            /*foreach (int[] edge in ChunksEdge[1, 0])
-                Debug.Point(Color.DarkOrange, new Vector2(edge[0], edge[1]) * 8 + Pos, new Vector2(edge[2], edge[3]) * 8 + Pos);*/
 
             return edges;
         }

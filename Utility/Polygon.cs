@@ -125,10 +125,10 @@ namespace Fiourp
 
             List<Vector2[]> edgesCoord = new();
             //On determine toutes les edges
-            foreach (int[] edge in grid.Edges)
+            foreach (GridEdge edge in grid.Edges)
             {
-                Vector2 coord1 = new Vector2(edge[0], edge[1]) * grid.TileWidth + grid.ParentEntity.Pos;
-                Vector2 coord2 = new Vector2(edge[2], edge[3]) * grid.TileHeight + grid.ParentEntity.Pos;
+                Vector2 coord1 = edge.Start.ToVector2() * grid.GridSize + grid.ParentEntity.Pos;
+                Vector2 coord2 = edge.End.ToVector2() * grid.GridSize + grid.ParentEntity.Pos;
                 edgesCoord.Add(new Vector2[] { coord1, coord2 });
             }
 

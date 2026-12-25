@@ -24,8 +24,13 @@ namespace Fiourp
         public static Vector2 OnlyY(this Vector2 vector)
             => new Vector2(0, vector.Y);
 
+        //Between -Pi and Pi, positive is clockwise on screen
         public static float GetAngle(Vector2 from, Vector2 to)
-            => (float)Math.Atan2(from.X * to.Y - from.Y * to.X, Vector2.Dot(from, to));
+            => (float)Math.Atan2(Cross(from, to), Vector2.Dot(from, to));
+
+        //Positive when turning from a to b is clockwise on screen
+        public static float Cross(Vector2 a, Vector2 b)
+            => a.X * b.Y - a.Y * b.X;
 
         public static Vector2 Floor(Vector2 value)
             => new Vector2((float)Math.Floor(value.X), (float)Math.Floor(value.Y));
