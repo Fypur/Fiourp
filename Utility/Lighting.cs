@@ -46,16 +46,16 @@ namespace Fiourp
                 if (!light.CollideWithWalls)
                     continue;
 
-                for (int y = 0; y < grid.ChunksEdge.GetLength(0); y++)
-                    for (int x = 0; x < grid.ChunksEdge.GetLength(1); x++)
-                    {
-                        Rectangle chunk = new Rectangle((int)grid.ParentEntity.Pos.X + x * chunkWidth, (int)grid.ParentEntity.Pos.Y + y * chunkHeight, chunkWidth, chunkHeight);
-                        if (!Collision.RectCircle(chunk, light.WorldPosition, light.Reach))
-                            continue;
+                Vector2 lightPositionInGrid = light.WorldPosition - grid.ParentEntity.Pos;
+                int firstChunkX = Math.Max(0, (int)Math.Floor((lightPositionInGrid.X - light.Reach) / chunkWidth));
+                int lastChunkX = Math.Min(grid.ChunksEdge.GetLength(1) - 1, (int)Math.Floor((lightPositionInGrid.X + light.Reach) / chunkWidth));
+                int firstChunkY = Math.Max(0, (int)Math.Floor((lightPositionInGrid.Y - light.Reach) / chunkHeight));
+                int lastChunkY = Math.Min(grid.ChunksEdge.GetLength(0) - 1, (int)Math.Floor((lightPositionInGrid.Y + light.Reach) / chunkHeight));
 
+                for (int y = firstChunkY; y <= lastChunkY; y++)
+                    for (int x = firstChunkX; x <= lastChunkX; x++)
                         foreach (GridEdge edge in grid.ChunksEdge[y, x])
                             CastEdgeShadow(light, edge, grid);
-                    }
             }
         }
 
