@@ -357,7 +357,8 @@ namespace Fiourp
             if (shapesCount <= 0)
                 return;
 
-            Engine.Graphics.GraphicsDevice.SetRenderTarget(CurrentPrimitivesRenderTarget);
+            RenderTargetBinding[] previousRenderTargets = graphicsDevice.GetRenderTargets();
+            graphicsDevice.SetRenderTarget(CurrentPrimitivesRenderTarget);
 
             if (useCameraOffset)
                 basicEffect.World = Engine.Cam.ViewMatrix * defaultBasicEffect.World * primitivesMatrix;
@@ -368,7 +369,7 @@ namespace Fiourp
                 graphicsDevice.DrawUserIndexedPrimitives<VertexPositionColor>(PrimitiveType.TriangleList, vertices, 0, vertexCount, indices, 0, indicesCount / 3);
             }
 
-            Engine.Graphics.GraphicsDevice.SetRenderTarget(Engine.RenderTarget);
+            graphicsDevice.SetRenderTargets(previousRenderTargets);
 
             vertexCount = 0;
             indicesCount = 0;
