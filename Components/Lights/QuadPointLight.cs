@@ -36,7 +36,6 @@ namespace Fiourp
             Drawing.DrawQuad(init, InsideColor, init + QuadPos2, InsideColor, init + QuadPos2 + VectorHelper.RotateDeg(Direction * Size, -Range), OutsideColor, init + VectorHelper.RotateDeg(Direction * Size, Range), OutsideColor);
         }
 
-        public override bool OverSize()
-            => Size + QuadPos2.Length() > Lighting.MaxLightSize / 2;
+        public override float Reach => Size + QuadPos2.Length();
     }
 }

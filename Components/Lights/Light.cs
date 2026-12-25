@@ -31,8 +31,10 @@ namespace Fiourp
 
         public abstract void DrawRenderTarget();
 
-        public virtual bool OverSize()
-            => Size > Lighting.MaxLightSize / 2;
+        public virtual float Reach => Size;
+
+        public bool OverSize()
+            => Reach > Lighting.MaxLightSize / 2;
 
         public void StartBlink(float blinkTime)
         {

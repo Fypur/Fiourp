@@ -19,6 +19,10 @@ namespace Fiourp
             if (light.OverSize())
                 throw new Exception("Light's Size is over the maximum size");
 
+            bool lightOnScreen = Collision.RectCircle(Engine.Cam.ViewBounds, light.WorldPosition, light.Reach);
+            if (!lightOnScreen)
+                return;
+
             if (lightNum + 1 > lights.Length)
                 throw new Exception("Too much lights drawn at the same time");
 
@@ -46,7 +50,7 @@ namespace Fiourp
                     for (int x = 0; x < grid.ChunksEdge.GetLength(1); x++)
                     {
                         Rectangle chunk = new Rectangle((int)grid.ParentEntity.Pos.X + x * chunkWidth, (int)grid.ParentEntity.Pos.Y + y * chunkHeight, chunkWidth, chunkHeight);
-                        if (!Collision.RectCircle(chunk, light.WorldPosition, light.Size))
+                        if (!Collision.RectCircle(chunk, light.WorldPosition, light.Reach))
                             continue;
 
                         foreach (GridEdge edge in grid.ChunksEdge[y, x])
@@ -75,7 +79,7 @@ namespace Fiourp
 
             Vector2 closestPointOnEdge = VectorHelper.ClosestOnSegment(lightPositionInCell, edgeStart, edgeEnd);
             float lightToEdgeDistance = Vector2.Distance(lightPositionInCell, closestPointOnEdge);
-            if (lightToEdgeDistance > light.Size)
+            if (lightToEdgeDistance > light.Reach)
                 return;
 
             //Grid edges are horizontal or vertical, so once we know the edge reaches the light, clamping cuts it at the cell border
