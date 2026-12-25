@@ -1,69 +1,32 @@
 ﻿using Microsoft.Xna.Framework;
-using System.Collections;
 
 namespace Fiourp
 {
     public class Shaker : Component
     {
+        public float Time;
         public float Intensity;
 
-        public Sprite ShakeSprite;
-        public float Time;
-        private float timeMaxValue;
+        public Vector2 Offset { get; private set; }
 
-        private Coroutine shakeCoroutine;
-        private Vector2 addedShake;
-
-        public Shaker(float time, float intensity, Sprite shakeSprite = null)
+        public Shaker(float time, float intensity)
         {
             Time = time;
-            timeMaxValue = Time;
             Intensity = intensity;
-            ShakeSprite = shakeSprite;
         }
 
-        public override void Added()
+        public override void Update()
         {
-            ParentEntity.AddComponent(shakeCoroutine = new Coroutine(Shake()));
-        }
-
-        //This requires a full rewrite to make it more solid, and not need the movingPos function (add vectors and keep in memory the fully added vector, then remove it at the end)
-        private IEnumerator Shake()
-        {
-            while (Time > 0)
+            if (Time <= 0)
             {
-                Vector2 current = ShakeSprite == null ? ParentEntity.Pos : ShakeSprite.Offset;
-                Vector2 initPos = current - addedShake;
-                Vector2 random = new Vector2(Rand.NextFloat(-1, 1), Rand.NextFloat(-1, 1)) * Intensity;
-                random = Vector2.Clamp(current + random, initPos - new Vector2(Intensity), initPos + new Vector2(Intensity)) - current;
-
-                if (ShakeSprite != null)
-                {
-                    ShakeSprite.Offset += random;
-                    addedShake += random;
-                }
-                else
-                    addedShake += ParentEntity.Move(random);
-
-                Time -= Engine.Deltatime;
-                yield return 0;
+                SelfDestroy();
+                return;
             }
 
-            SelfDestroy();
-        }
+            Vector2 random = new Vector2(Rand.NextFloat(-1, 1), Rand.NextFloat(-1, 1)) * Intensity;
+            Offset = Vector2.Clamp(Offset + random, new Vector2(-Intensity), new Vector2(Intensity));
 
-
-        public override void Removed()
-        {
-            base.Removed();
-
-            if (ShakeSprite != null)
-                ShakeSprite.Offset -= addedShake;
-            else
-                ParentEntity.Move(-addedShake);
-
-            if (shakeCoroutine != null && ParentEntity.HasComponent(shakeCoroutine))
-                shakeCoroutine.SelfDestroy();
+            Time -= Engine.Deltatime;
         }
     }
 }
