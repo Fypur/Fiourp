@@ -16,12 +16,8 @@ namespace Fiourp
 
         public Vector2 MiddlePos
         {
-            get => new Vector2(Pos.X + Collider.Bounds.Width / 2, Pos.Y + Collider.Bounds.Height / 2);
-            set
-            {
-                Vector2 pos = value - new Vector2(Collider.Bounds.Width / 2, Collider.Bounds.Height / 2);
-                Pos = VectorHelper.Floor(pos);
-            }
+            get => Pos + Collider.LocalMiddle;
+            set => Pos = VectorHelper.Floor(value - Collider.LocalMiddle);
         }
 
         public Vector2 ExactPos
@@ -37,14 +33,8 @@ namespace Fiourp
 
         public Vector2 MiddleExactPos
         {
-            get => new Vector2(Pos.X + xRemainder + Collider.Bounds.Width / 2, Pos.Y + yRemainder + Collider.Bounds.Height / 2);
-            set
-            {
-                Vector2 pos = value - new Vector2(Collider.Bounds.Width / 2, Collider.Bounds.Height / 2);
-                Pos = VectorHelper.Floor(pos);
-                xRemainder = pos.X - (float)Math.Floor(pos.X);
-                yRemainder = pos.Y - (float)Math.Floor(pos.Y);
-            }
+            get => ExactPos + Collider.LocalMiddle;
+            set => ExactPos = value - Collider.LocalMiddle;
         }
 
         public Kinematic(Vector2 position, Collider collider, Sprite sprite) : base(position)

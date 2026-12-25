@@ -14,7 +14,7 @@ namespace Fiourp
         /// <summary>
         /// Particles emitted per second of game time, so the trail looks the same at any frame rate.
         /// </summary>
-        public float EmissionRate = 60;
+        public float EmissionRate = 120;
 
         public Func<bool> Condition;
 

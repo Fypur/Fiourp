@@ -15,6 +15,8 @@ public class BoxCollider : Collider
 
     public override Rectangle Bounds => new Rectangle((ParentEntity.Pos + new Vector2(LocalLeft, LocalTop)).ToPoint(), new Vector2(LocalRight - LocalLeft, LocalBottom - LocalTop).ToPoint());
 
+    public override Vector2 LocalMiddle => VectorHelper.RotateAround(LocalPos + new Vector2(Width, Height) / 2, PivotPoint, Rotation);
+
     public BoxCollider(Vector2 localPosition, int width, int height, float rotationDeg, Vector2 pivotPoint) : base()
     {
         LocalPos = localPosition;

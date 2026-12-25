@@ -160,13 +160,13 @@ namespace Fiourp
 
         public override void Render()
         {
+            if (PixelShader != Drawing.GetCurrentPixelShader())
+                Drawing.SwitchPixelShader(PixelShader);
+
             RenderNineSlice();
 
             if (Texture == null)
                 return;
-
-            if (PixelShader != Drawing.GetCurrentPixelShader())
-                Drawing.SwitchPixelShader(PixelShader);
 
             if (DestinationRectangle is Rectangle destination)
                 Drawing.Draw(Texture, destination, Color, Rotation, Origin, Scale, SpriteEffect, LayerDepth);
@@ -185,6 +185,10 @@ namespace Fiourp
         {
             if (Texture != Drawing.PointTexture)
                 return Scale;
+
+            //The bounds of a BoxCollider grow when it's rotated, but the sprite is already drawn rotated
+            if (ParentEntity is Kinematic { Collider: BoxCollider box })
+                return new Vector2(box.Width, box.Height) * Scale;
 
             Rectangle bounds = ParentEntity is Kinematic kinematic ? kinematic.Collider.Bounds : Texture.Bounds;
             return bounds.Size.ToVector2() * Scale;

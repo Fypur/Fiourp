@@ -103,15 +103,7 @@ namespace Fiourp
             => spriteBatch.Draw(PointTexture, rect, null, color, rotation, Vector2.Zero, SpriteEffects.None, 0);
 
         public static void DrawCircleEdge(Vector2 position, float radius, float theta, Color color, int thickness)
-        {
-            Vector2 previous = position + new Vector2(radius, 0);
-            for (float x = theta; x < 2 * Math.PI; x += theta)
-            {
-                Vector2 pos = position + new Vector2((float)(Math.Cos(x) * radius), (float)(Math.Sin(x) * radius));
-                DrawLine(pos, previous, color, thickness);
-                previous = pos;
-            }
-        }
+            => DrawArc(position, radius, 0, MathHelper.TwoPi, theta, color, thickness);
 
         public static void DrawArc(Vector2 middle, float radius, float angleStartRad, float angleEndRad, float theta, Color color, int thickness)
         {
@@ -127,6 +119,9 @@ namespace Fiourp
 
                 previous = pos;
             }
+
+            Vector2 end = middle + new Vector2((float)(Math.Cos(angleEndRad) * radius), (float)(Math.Sin(angleEndRad) * radius));
+            DrawLine(end, previous, color, thickness);
         }
 
         public static void DrawArc(Vector2 middle, float radius, Vector2 arcPos1, Vector2 arcPos2, float theta, Color color, int thickness)

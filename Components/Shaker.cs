@@ -12,6 +12,7 @@ namespace Fiourp
         private float timeMaxValue;
 
         private Coroutine shakeCoroutine;
+        private Vector2 addedShake;
 
         public Shaker(float time, float intensity, Sprite shakeSprite = null)
         {
@@ -29,9 +30,6 @@ namespace Fiourp
         //This requires a full rewrite to make it more solid, and not need the movingPos function (add vectors and keep in memory the fully added vector, then remove it at the end)
         private IEnumerator Shake()
         {
-            Vector2 addedShake = Vector2.Zero;
-
-
             while (Time > 0)
             {
                 Vector2 current = ShakeSprite == null ? ParentEntity.Pos : ShakeSprite.Offset;
@@ -51,11 +49,6 @@ namespace Fiourp
                 yield return 0;
             }
 
-            if (ShakeSprite != null)
-                ShakeSprite.Offset -= addedShake;
-            else
-                ParentEntity.Move(-addedShake);
-
             SelfDestroy();
         }
 
@@ -63,6 +56,11 @@ namespace Fiourp
         public override void Removed()
         {
             base.Removed();
+
+            if (ShakeSprite != null)
+                ShakeSprite.Offset -= addedShake;
+            else
+                ParentEntity.Move(-addedShake);
 
             if (shakeCoroutine != null && ParentEntity.HasComponent(shakeCoroutine))
                 shakeCoroutine.SelfDestroy();

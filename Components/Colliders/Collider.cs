@@ -13,6 +13,7 @@ namespace Fiourp
         public bool DebugDraw = true;
 
         public abstract Rectangle Bounds { get; }
+        public virtual Vector2 LocalMiddle => new Vector2(Bounds.Width / 2, Bounds.Height / 2);
 
         public abstract bool CollideRaw(Collider other);
         public abstract bool Contains(Vector2 point);
