@@ -5,7 +5,7 @@ namespace Fiourp
 {
     //Straight run of tile borders between solid tiles and empty space, in tile coordinates.
     //Start is always above or to the left of End.
-    public struct GridEdge
+    public struct GridEdge : IEquatable<GridEdge>
     {
         public Point Start;
         public Point End;
@@ -26,5 +26,9 @@ namespace Fiourp
             Direction.Right => Vector2.UnitX,
             _ => throw new Exception("A grid edge's solid side must be Up, Down, Left or Right"),
         };
+
+        //Without this, comparing edges (in List.Contains for example) goes through reflection and is very slow
+        public bool Equals(GridEdge other)
+            => Start == other.Start && End == other.End && SolidSide == other.SolidSide;
     }
 }

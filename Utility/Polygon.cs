@@ -49,342 +49,122 @@ namespace Fiourp
             return IsMatch;
         }
 
-        public static PolygonPoint[] GetCircleVisibilityPolygon(Vector2 middle, float distance, GridCollider grid)
+        public static PolygonPoint[] GetCircleVisibilityPolygon(Vector2 middle, float radius, GridCollider grid)
         {
-            //Obtenir tous les corners à l'interieur du cercle
-            //Cast sur les corners pour éliminer
-            /*Vector2 middle = MiddlePos;
-            float sqrdMaxedDist = MaxSwingDistance * MaxSwingDistance;*/
-            float sqrdMaxedDist = distance * distance;
-
-
-
-            List<Vector2> allCorners = new List<Vector2>(grid.Corners);
-            allCorners.AddRange(grid.InsideCorners);
-
-
-
-            List<Vector2> corners = new();
-            Dictionary<Vector2, float> distancesSquared = new();
-
-
-            foreach (Vector2 corner in allCorners)
+            List<Vector2[]> walls = new List<Vector2[]>();
+            foreach (GridEdge edge in grid.GetEdgesNear(middle, radius))
             {
-                float d = Vector2.DistanceSquared(middle, corner);
+                Vector2 edgeStart = grid.ParentEntity.Pos + edge.Start.ToVector2() * grid.GridSize;
+                Vector2 edgeEnd = grid.ParentEntity.Pos + edge.End.ToVector2() * grid.GridSize;
 
-                if (d > sqrdMaxedDist)
+                Vector2 closestPointOnWall = VectorHelper.ClosestOnSegment(middle, edgeStart, edgeEnd);
+                bool outsideCircle = Vector2.DistanceSquared(middle, closestPointOnWall) > radius * radius;
+
+                //A wall seen from its solid side is always hidden behind another wall
+                bool seenFromBehind = Vector2.Dot(edgeStart - middle, edge.TowardsSolid) < 0;
+
+                if (!outsideCircle && !seenFromBehind)
+                    walls.Add(new Vector2[] { edgeStart, edgeEnd });
+            }
+
+            //The outline can only change direction where a wall ends or where a wall crosses the circle
+            HashSet<float> angles = new HashSet<float>();
+            foreach (Vector2[] wall in walls)
+            {
+                foreach (Vector2 wallEnd in wall)
+                    if (Vector2.DistanceSquared(middle, wallEnd) < radius * radius)
+                        angles.Add((wallEnd - middle).ToAngleRad());
+
+                foreach (Vector2 crossing in Collision.LineCircleIntersection(wall[0], wall[1], middle, radius))
+                    angles.Add((crossing - middle).ToAngleRad());
+            }
+
+            //Rays are cast slightly before and after every angle, never exactly at it: a ray exactly at a corner can slip between the two walls ending there.
+            //One ray stops on the wall next to the corner, the other sees past it, so both points at the corner's angle come out in the right order.
+            //The point on the wall is at most 0.05 px from the real corner on a 500 px circle
+            const float rayAngleOffset = 0.0001f;
+
+            List<PolygonPoint> points = new List<PolygonPoint>();
+            foreach (float angle in angles)
+                foreach (float offset in new float[] { -rayAngleOffset, rayAngleOffset })
+                {
+                    float rayAngle = MathHelper.WrapAngle(angle + offset);
+                    float rayLength = CastRay(middle, rayAngle, radius, walls);
+
+                    PolygonPoint point = new PolygonPoint(middle + VectorHelper.AngleToVectorRad(rayAngle) * rayLength, rayAngle);
+                    point.OnCircle = rayLength >= radius;
+                    points.Add(point);
+                }
+
+            points.Sort((point1, point2) => point1.Angle.CompareTo(point2.Angle));
+            return points.ToArray();
+        }
+
+        //How far the ray goes before hitting a wall, or the radius if it doesn't hit any before
+        private static float CastRay(Vector2 middle, float angle, float radius, List<Vector2[]> walls)
+        {
+            Vector2 rayDirection = VectorHelper.AngleToVectorRad(angle);
+            float closestHit = radius;
+
+            foreach (Vector2[] wall in walls)
+            {
+                Vector2 wallDirection = wall[1] - wall[0];
+
+                //Zero only when the ray and the wall are parallel, the rays on each side of the wall's ends see it instead
+                float denominator = VectorHelper.Cross(rayDirection, wallDirection);
+                if (denominator == 0)
                     continue;
 
-                //Les 5 raycast comme ça c'est juste pcq des fois c'est un peu funky et un seul raycast trouve que y a collision
-                //au pixel près. Donc j'en fait 5 pcq un raycast sur maptiles c'est pas expensive
-                RaycastData r = Raycast.FastRay(middle, corner, grid);
-                if (r.Hit)
-                {
-                    r.Hit = Vector2.DistanceSquared(r.EndPoint, corner) > 1.1f;
-                    //Debug.LogUpdate(r.Hit);
-                }
+                Vector2 middleToWallStart = wall[0] - middle;
+                float distanceOnRay = VectorHelper.Cross(middleToWallStart, wallDirection) / denominator;
+                float positionOnWall = VectorHelper.Cross(middleToWallStart, rayDirection) / denominator;
 
-                //Raycast bestRay = Raycast.FiveRays(middle, corner, false, false, 0.001f, true);
-
-                if (!r.Hit)
-                {
-                    corners.Add(corner);
-                    distancesSquared[corner] = d;
-                }
+                bool hitsWall = distanceOnRay >= 0 && positionOnWall >= 0 && positionOnWall <= 1;
+                if (hitsWall && distanceOnRay < closestHit)
+                    closestHit = distanceOnRay;
             }
 
-            //Cast derrière les corners pour voir les points aux edges du cercle
-            List<Vector2> points = new();
-            foreach (Vector2 corner in corners)
-            {
-                points.Add(corner);
-
-                var r = Raycast.FastRay(middle, corner - middle, distance, grid);
-                var r2 = Raycast.FastRay(middle, corner - middle - Vector2.UnitX * 0.1f - Vector2.UnitY * 0.1f, distance, grid);
-                var r3 = Raycast.FastRay(middle, corner - middle - Vector2.UnitX * 0.1f + Vector2.UnitY * 0.1f, distance, grid);
-                var r4 = Raycast.FastRay(middle, corner - middle + Vector2.UnitX * 0.1f - Vector2.UnitY * 0.1f, distance, grid);
-                var r5 = Raycast.FastRay(middle, corner - middle + Vector2.UnitX * 0.1f + Vector2.UnitY * 0.1f, distance, grid);
-                //Debug.PointUpdate(Color.DarkGreen, r5.EndPoint);
-
-                RaycastData bestRay = r;
-                if (r2.DistanceSquared >= bestRay.DistanceSquared)
-                    bestRay = r2;
-                if (r3.DistanceSquared >= bestRay.DistanceSquared)
-                    bestRay = r3;
-                if (r4.DistanceSquared >= bestRay.DistanceSquared)
-                    bestRay = r4;
-                if (r5.DistanceSquared >= bestRay.DistanceSquared)
-                    bestRay = r5;
-
-                if (bestRay.DistanceSquared > distancesSquared[corner])
-                {
-                    distancesSquared[bestRay.EndPoint] = bestRay.DistanceSquared;
-                    points.Add(bestRay.EndPoint);
-                }
-            }
-
-            List<Vector2[]> edgesCoord = new();
-            //On determine toutes les edges
-            foreach (GridEdge edge in grid.Edges)
-            {
-                Vector2 coord1 = edge.Start.ToVector2() * grid.GridSize + grid.ParentEntity.Pos;
-                Vector2 coord2 = edge.End.ToVector2() * grid.GridSize + grid.ParentEntity.Pos;
-                edgesCoord.Add(new Vector2[] { coord1, coord2 });
-            }
-
-            /*if (Engine.CurrentMap.SwitchingLevels)
-            {
-                foreach(int[] edge in Engine.CurrentMap.PreviousLevel.Edges)
-                {
-                    Vector2 coord1 = new Vector2(edge[0], edge[1]) * Engine.CurrentMap.PreviousLevel.TileWidth + Engine.CurrentMap.PreviousLevel.Pos;
-                    Vector2 coord2 = new Vector2(edge[2], edge[3]) * Engine.CurrentMap.PreviousLevel.TileHeight + Engine.CurrentMap.PreviousLevel.Pos;
-                    edgesCoord.Add(new Vector2[] { coord1, coord2 });
-                }
-            }*/
-
-            //On cherche les points d'intersection sur les edges, puis on vérifie par raycast
-            foreach (Vector2[] edge in edgesCoord)
-            {
-                Vector2 coord1 = edge[0];
-                Vector2 coord2 = edge[1];
-
-                /*if (Vector2.DistanceSquared(middle, coord1) > sqrdMaxedDist && Vector2.DistanceSquared(middle, coord2) > sqrdMaxedDist)
-                    continue;*/ //Doesn't work cuz edge points could be out while intersection is inside
-
-                //Debug.PointUpdate(Color.Blue, coord1, coord2);
-                Vector2[] collPoints = Collision.LineCircleIntersection(coord1, coord2, middle, distance);
-
-                foreach (Vector2 p in collPoints)
-                {
-                    float d = Vector2.DistanceSquared(middle, p);
-
-                    if (d > distance * distance + 0.1f || points.Contains(p))
-                        continue;
-
-                    //Raycast bestRay = Raycast.FiveRays(middle, p, false, true, 0.001f);
-                    RaycastData r = Raycast.FastRay(middle, p, grid);
-
-                    if (!r.Hit || Vector2.DistanceSquared(r.EndPoint, p) < 1.1f)
-                    {
-                        distancesSquared[p] = d;
-                        points.Add(p);
-                    }
-                }
-            }
-
-            //On sort les points par angle
-            Dictionary<Vector2, float> angles = new();
-            foreach (Vector2 point in points)
-                angles[point] = (point - middle).ToAngleRad();
-
-            points.Sort((vec1, vec2) =>
-            {
-                return Math.Sign(angles[vec1] - angles[vec2]);
-            });
-
-            float CeilingOrFloor(float f)
-            {
-                if (f >= 0)
-                    return (float)Math.Floor(f);
-                return (float)Math.Ceiling(f);
-            }
-
-            Vector2 CeilingOrFloorV(Vector2 v)
-                => new Vector2(CeilingOrFloor(v.X), CeilingOrFloor(v.Y));
-
-            void CompareAndRemove(int index, int index2)
-            {
-                //if (Vector2.DistanceSquared(points[index], points[index2]) < 1)
-                if (CeilingOrFloor(points[index].X) == CeilingOrFloor(points[index2].X) && CeilingOrFloor(points[index].Y) == CeilingOrFloor(points[index2].Y))
-                {
-                    if (distancesSquared[points[index2]] < distancesSquared[points[index]])
-                        points.RemoveAt(index2);
-                    else
-                        points.RemoveAt(index);
-                }
-                return;
-
-                /*if ()
-                    points.RemoveAt(index2);*/
-            }
-
-            for (int i = 0; i < points.Count - 2; i++)
-            {
-                CompareAndRemove(i, i + 1);
-                if (i < points.Count - 2)
-                    CompareAndRemove(i, i + 2);
-            }
-
-            if (points.Count > 1)
-            {
-                CompareAndRemove(0, points.Count - 1);
-                if (points.Count > 1)
-                    CompareAndRemove(1, points.Count - 1);
-            }
-            if (points.Count > 2)
-            {
-                CompareAndRemove(points.Count - 2, points.Count - 1);
-                CompareAndRemove(0, points.Count - 2);
-            }
-
-            int CheckAngleAndChange(int index0, int index1, int index2)
-            {
-                bool Aligned(int index, int index2)
-                    => CeilingOrFloorV(points[index] - points[index2]).X == 0 || CeilingOrFloorV(points[index] - points[index2]).Y == 0;
-
-                bool SameEdge(int index, int index2)
-                {
-                    bool AlignedWithEdge(Vector2 edgeBegin, Vector2 edgeEnd)
-                    {
-                        return (CeilingOrFloorV(points[index] - edgeBegin).X == 0 || CeilingOrFloorV(points[index] - edgeBegin).Y == 0)
-                            && (CeilingOrFloorV(points[index] - edgeEnd).X == 0 || CeilingOrFloorV(points[index] - edgeEnd).Y == 0)
-                            && (CeilingOrFloorV(points[index2] - edgeBegin).X == 0 || CeilingOrFloorV(points[index2] - edgeBegin).Y == 0)
-                            && (CeilingOrFloorV(points[index2] - edgeEnd).X == 0 || CeilingOrFloorV(points[index2] - edgeEnd).Y == 0);
-                    }
-
-                    if (!Aligned(index, index2))
-                        return false;
-
-                    foreach (Vector2[] edge in edgesCoord)
-                    {
-                        Vector2 p1 = points[index];
-                        Vector2 p2 = points[index2];
-                        Vector2 edgeBegin = edge[0];
-                        Vector2 edgeEnd = edge[1];
-
-                        if (!AlignedWithEdge(edgeBegin, edgeEnd))
-                            continue;
-
-                        if (CeilingOrFloor(p1.X) >= edgeBegin.X && CeilingOrFloor(p1.Y) >= edgeBegin.Y && CeilingOrFloor(p2.X) >= edgeBegin.X && CeilingOrFloor(p2.Y) >= edgeBegin.Y &&
-                            Vector2.DistanceSquared(edgeBegin, CeilingOrFloorV(p1)) <= Vector2.DistanceSquared(edgeBegin, edgeEnd) &&
-                            Vector2.DistanceSquared(edgeBegin, CeilingOrFloorV(p2)) <= Vector2.DistanceSquared(edgeBegin, edgeEnd))
-                            return true;
-                    }
-
-                    return false;
-                }
-
-                bool sameAngle = Math.Round(angles[points[index1]], 2) == Math.Round(angles[points[index2]], 2);
-
-                if (!sameAngle)
-                    return 1;
-
-                //Points 0 and 2 are aligned and Points 0 and 2 are on circle edges
-                if (!SameEdge(index0, index2) && !(distancesSquared[points[index0]] + 1 >= sqrdMaxedDist && distancesSquared[points[index2]] + 1 >= sqrdMaxedDist))
-                    return 1;
-
-                //Points 0 and 1 are aligned and Points 1 and 2 are aligned
-                if (SameEdge(index0, index1) && SameEdge(index1, index2))
-                    return 1;
-
-                //Points 0 and 2 are aligned and Points 1 and 2 are on circle edges
-                /*if (!SameEdge(index0, index2) && !(distancesSquared[points[index1]] + 1 >= sqrdMaxedDist && distancesSquared[points[index2]] + 1 >= sqrdMaxedDist))
-                    return 1;*/
-
-                /*if (distancesSquared[points[index1]] < distancesSquared[points[index0]] && distancesSquared[points[index1]] < distancesSquared[points[index2]])
-                    return 1;*/
-
-                if (distancesSquared[points[index0]] + 1 >= sqrdMaxedDist && distancesSquared[points[index1]] + 1 >= sqrdMaxedDist)
-                    return 1;
-
-                //Debug.LogUpdate(index0);
-
-                Vector2 a = points[index1];
-                points[index1] = points[index2];
-                points[index2] = a;
-                return 2;
-            }
-
-            //CheckAngleAndChange(5, 6, 7);
-            //On essaie de résoudre le problème de 2 points ayant le même angle en utilisant le fait que 2 points soit alignés
-            for (int i = 0; i < points.Count - 2; i += CheckAngleAndChange(i, i + 1, i + 2))
-            { }
-
-            if (points.Count > 1)
-            {
-                CheckAngleAndChange(points.Count - 1, 0, 1);
-
-                if (points.Count > 2)
-                    CheckAngleAndChange(points.Count - 2, points.Count - 1, 0);
-            }
-
-            //On vérifie si 2 points sont curved en vérifiant si 2 points sont connectés et sont à la limite du cercle
-            PolygonPoint[] polygon = new PolygonPoint[points.Count];
-            for (int i = 0; i < points.Count; i++)
-            {
-                //distancesSquared[points[i]] = Vector2.DistanceSquared(middle, points[i]);
-                PolygonPoint point = new PolygonPoint(points[i]);
-                if (Math.Round(distancesSquared[points[i]], 2) + 1 >= sqrdMaxedDist)
-                {
-                    if (Math.Round(distancesSquared[points[i + 1 < points.Count ? i + 1 : 0]], 2) + 1 >= sqrdMaxedDist)
-                        point.ArchedRight = true;
-                    if (Math.Round(distancesSquared[points[i - 1 > 0 ? i - 1 : points.Count - 1]], 2) + 1 >= sqrdMaxedDist)
-                        point.ArchedLeft = true;
-                }
-                polygon[i] = point;
-            }
-
-
-#if DEBUG
-            /*if (Debug.DebugMode)
-            {
-                for (int i = 0; i < polygon.Length; i++)
-                {
-                    //Debug.PointUpdate(polygon[i].Position);
-                    if (Vector2.DistanceSquared(Input.MousePos, polygon[i].Position) < 1f)
-                    {
-                        Debug.LogUpdate(i, polygon[i].ArchedLeft, polygon[i].ArchedRight, polygon[i].Position);
-                        Debug.LogUpdate("Angle : " + (polygon[i].Position - middle).ToAngleRad());
-                        Debug.LogUpdate("Sqrd Dist : " + distancesSquared[polygon[i].Position]);
-                    }
-                }
-            }*/
-#endif
-
-            return polygon;
+            return closestHit;
         }
 
         public static void DrawCirclePolygon(PolygonPoint[] polygon, Vector2 circleCenter, float circleRadius, Color color, float theta = 0.01f)
         {
-            for (int i = 0; i < polygon.Length; i++)
+            if (polygon.Length == 0)
             {
-                if (polygon[i].ArchedRight && polygon[i + 1 < polygon.Length ? i + 1 : 0].ArchedLeft)
-                {
-                    if (!Debug.DebugMode)
-                        Drawing.DrawArc(circleCenter, circleRadius, polygon[i].Position, polygon[i + 1 < polygon.Length ? i + 1 : 0].Position, theta, color, 1);
-                    else
-                        Drawing.DrawLine(polygon[i].Position, polygon[i + 1 < polygon.Length ? i + 1 : 0].Position, new Color(Color.Yellow, 130));
-                }
-                else
-                {
-                    if (!Debug.DebugMode)
-                        Drawing.DrawLine(polygon[i].Position, polygon[i + 1 < polygon.Length ? i + 1 : 0].Position, color);
-                    else
-                        Drawing.DrawLine(polygon[i].Position, polygon[i + 1 < polygon.Length ? i + 1 : 0].Position, new Color(Color.Green, 130));
-                }
+                Drawing.DrawCircleEdge(circleCenter, circleRadius, theta, color, 1);
+                return;
             }
 
-            if (polygon.Length == 0)
-                Drawing.DrawCircleEdge(circleCenter, circleRadius, theta, color, 1);
+            for (int i = 0; i < polygon.Length; i++)
+            {
+                PolygonPoint point = polygon[i];
+                PolygonPoint next = polygon[(i + 1) % polygon.Length];
+
+                //Both points on the circle means nothing is in between: the outline follows the circle
+                bool arcToNext = point.OnCircle && next.OnCircle;
+
+                if (Debug.DebugMode)
+                    Drawing.DrawLine(point.Position, next.Position, arcToNext ? new Color(Color.Yellow, 130) : new Color(Color.Green, 130));
+                else if (arcToNext)
+                    Drawing.DrawArc(circleCenter, circleRadius, point.Angle, next.Angle, theta, color, 1);
+                else
+                    Drawing.DrawLine(point.Position, next.Position, color);
+            }
         }
     }
 
     public class PolygonPoint
     {
         public Vector2 Position;
-        public bool ArchedRight;
-        public bool ArchedLeft;
 
-        public PolygonPoint(Vector2 position, bool archedRight, bool archedLeft)
+        //Around the circle's center
+        public float Angle;
+        public bool OnCircle;
+
+        public PolygonPoint(Vector2 position, float angle)
         {
             Position = position;
-            ArchedRight = archedRight;
-            ArchedLeft = archedLeft;
-        }
-
-        public PolygonPoint(Vector2 position)
-        {
-            Position = position;
+            Angle = angle;
         }
     }
 }

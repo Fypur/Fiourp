@@ -37,8 +37,8 @@ namespace Fiourp
         {
             base.Added();
 
-            Corners = GetLevelCorners();
-            InsideCorners = GetLevelInsideCorners();
+            Corners = GetGridCorners();
+            InsideCorners = GetGridInsideCorners();
 
             ChunksEdge = new List<GridEdge>[(int)Math.Ceiling(GridLayout.GetLength(0) / (float)ChunkSize), (int)Math.Ceiling(GridLayout.GetLength(1) / (float)ChunkSize)];
             Edges = GetEdges();
@@ -115,7 +115,7 @@ namespace Fiourp
                 return returnIfEmpty;
         }
 
-        public Vector2[] GetLevelCorners()
+        public Vector2[] GetGridCorners()
         {
             List<Vector2> points = new List<Vector2>();
             for (int x = 0; x < GridLayout.GetLength(1); x++)
@@ -142,7 +142,7 @@ namespace Fiourp
             return points.ToArray();
         }
 
-        public Vector2[] GetLevelInsideCorners()
+        public Vector2[] GetGridInsideCorners()
         {
             List<Vector2> points = new List<Vector2>();
             for (int x = 0; x < GridLayout.GetLength(1); x++)
@@ -151,10 +151,11 @@ namespace Fiourp
                 {
                     if (GridLayout[y, x])
                     {
-                        if (!GetLayout(x - 1, y) && !GetLayout(x, y - 1) && GetLayout(x - 1, y - 1))
+                        //Inside corners, added by the tile diagonally across from the only empty tile around the corner
+                        if (GetLayout(x - 1, y) && GetLayout(x, y - 1) && !GetLayout(x - 1, y - 1))
                             points.Add(ParentEntity.Pos + new Vector2(x * TileWidth, y * TileHeight));
 
-                        if (!GetLayout(x + 1, y) && !GetLayout(x, y - 1) && GetLayout(x + 1, y - 1))
+                        if (GetLayout(x + 1, y) && GetLayout(x, y - 1) && !GetLayout(x + 1, y - 1))
                             points.Add(ParentEntity.Pos + new Vector2((x + 1) * TileWidth, y * TileHeight));
 
                         if (GetLayout(x - 1, y) && GetLayout(x, y + 1) && !GetLayout(x - 1, y + 1))
@@ -163,23 +164,39 @@ namespace Fiourp
                         if (GetLayout(x + 1, y) && GetLayout(x, y + 1) && !GetLayout(x + 1, y + 1))
                             points.Add(ParentEntity.Pos + new Vector2((x + 1) * TileWidth, (y + 1) * TileHeight));
 
-                        //Corners that are inside corners
+                        //Tiles touching only by their corners, added by the bottom tile only so they aren't added twice
                         if (!GetLayout(x - 1, y) && !GetLayout(x, y - 1) && GetLayout(x - 1, y - 1))
                             points.Add(ParentEntity.Pos + new Vector2(x * TileWidth, y * TileHeight));
 
                         if (!GetLayout(x + 1, y) && !GetLayout(x, y - 1) && GetLayout(x + 1, y - 1))
                             points.Add(ParentEntity.Pos + new Vector2((x + 1) * TileWidth, y * TileHeight));
-
-                        if (!GetLayout(x - 1, y) && !GetLayout(x, y + 1) && GetLayout(x - 1, y + 1))
-                            points.Add(ParentEntity.Pos + new Vector2(x * TileWidth, (y + 1) * TileHeight));
-
-                        if (!GetLayout(x + 1, y) && !GetLayout(x, y + 1) && GetLayout(x + 1, y + 1))
-                            points.Add(ParentEntity.Pos + new Vector2((x + 1) * TileWidth, (y + 1) * TileHeight));
                     }
                 }
             }
 
             return points.ToArray();
+        }
+
+        public List<GridEdge> GetEdgesNear(Vector2 worldPosition, float distance)
+        {
+            int chunkWidth = ChunkSize * TileWidth;
+            int chunkHeight = ChunkSize * TileHeight;
+            Vector2 positionInGrid = worldPosition - ParentEntity.Pos;
+
+            int firstChunkX = Math.Max(0, (int)Math.Floor((positionInGrid.X - distance) / chunkWidth));
+            int lastChunkX = Math.Min(ChunksEdge.GetLength(1) - 1, (int)Math.Floor((positionInGrid.X + distance) / chunkWidth));
+            int firstChunkY = Math.Max(0, (int)Math.Floor((positionInGrid.Y - distance) / chunkHeight));
+            int lastChunkY = Math.Min(ChunksEdge.GetLength(0) - 1, (int)Math.Floor((positionInGrid.Y + distance) / chunkHeight));
+
+            //Edges going through several chunks are stored in each of them
+            List<GridEdge> edges = new List<GridEdge>();
+            for (int y = firstChunkY; y <= lastChunkY; y++)
+                for (int x = firstChunkX; x <= lastChunkX; x++)
+                    foreach (GridEdge edge in ChunksEdge[y, x])
+                        if (!edges.Contains(edge))
+                            edges.Add(edge);
+
+            return edges;
         }
 
         public List<GridEdge> GetEdges()

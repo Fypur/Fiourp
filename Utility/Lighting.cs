@@ -34,9 +34,6 @@ namespace Fiourp
 
         public static void FlushLights(GridCollider grid)
         {
-            int chunkWidth = grid.ChunkSize * grid.TileWidth;
-            int chunkHeight = grid.ChunkSize * grid.TileHeight;
-
             for (int i = 0; i < lightNum; i++)
             {
                 Light light = lights[i];
@@ -46,16 +43,8 @@ namespace Fiourp
                 if (!light.CollideWithWalls)
                     continue;
 
-                Vector2 lightPositionInGrid = light.WorldPosition - grid.ParentEntity.Pos;
-                int firstChunkX = Math.Max(0, (int)Math.Floor((lightPositionInGrid.X - light.Reach) / chunkWidth));
-                int lastChunkX = Math.Min(grid.ChunksEdge.GetLength(1) - 1, (int)Math.Floor((lightPositionInGrid.X + light.Reach) / chunkWidth));
-                int firstChunkY = Math.Max(0, (int)Math.Floor((lightPositionInGrid.Y - light.Reach) / chunkHeight));
-                int lastChunkY = Math.Min(grid.ChunksEdge.GetLength(0) - 1, (int)Math.Floor((lightPositionInGrid.Y + light.Reach) / chunkHeight));
-
-                for (int y = firstChunkY; y <= lastChunkY; y++)
-                    for (int x = firstChunkX; x <= lastChunkX; x++)
-                        foreach (GridEdge edge in grid.ChunksEdge[y, x])
-                            CastEdgeShadow(light, edge, grid);
+                foreach (GridEdge edge in grid.GetEdgesNear(light.WorldPosition, light.Reach))
+                    CastEdgeShadow(light, edge, grid);
             }
         }
 
