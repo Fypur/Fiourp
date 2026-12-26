@@ -24,7 +24,7 @@ namespace Fiourp
         /// <param name="enumerators">The Enumerators in order of execution</param>
         public Coroutine(params IEnumerator[] enumerators)
         {
-            enumerators.Reverse();
+            Array.Reverse(enumerators);
             stack = new Stack<IEnumerator>(enumerators);
             Enumerator = stack.Pop();
         }
