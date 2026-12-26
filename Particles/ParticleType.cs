@@ -101,6 +101,7 @@ namespace Fiourp
             Size = pt.Size;
             SizeRange = pt.SizeRange;
             SizeChange = pt.SizeChange;
+            FadeMode = pt.FadeMode;
             Direction = pt.Direction;
             DirectionRange = pt.DirectionRange;
         }
@@ -121,6 +122,7 @@ namespace Fiourp
             PT.Size = Size;
             PT.SizeRange = SizeRange;
             PT.SizeChange = SizeChange;
+            PT.FadeMode = FadeMode;
             PT.Direction = Direction;
             PT.DirectionRange = DirectionRange;
             return PT;
