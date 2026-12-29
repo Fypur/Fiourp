@@ -32,11 +32,7 @@ namespace Fiourp
                     ));
         }
 
-        public static ControlList LeftControls = new ControlList(Keys.Left, Keys.A, Keys.Q, Buttons.LeftThumbstickLeft, Buttons.DPadLeft);
-        public static ControlList RightControls = new ControlList(Keys.Right, Keys.D, Buttons.LeftThumbstickRight, Buttons.DPadRight);
-        public static ControlList UpControls = new ControlList(Keys.Up, Keys.W, Buttons.LeftThumbstickUp, Buttons.DPadUp);
-        public static ControlList DownControls = new ControlList(Keys.Down, Keys.S, Buttons.LeftThumbstickDown, Buttons.DPadDown);
-
+        //TODO: Should be removed from here and moved into Unnamed
         public static ControlList UIAction1 = new ControlList(Keys.Enter, Buttons.A, Keys.C, Keys.Space, Keys.I);
         public static ControlList UIActionBack = new ControlList(Keys.Escape, Buttons.B, Keys.X, Keys.O);
         public static ControlList ButtonClear = new ControlList(Keys.V, Buttons.Y);
