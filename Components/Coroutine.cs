@@ -61,7 +61,7 @@ namespace Fiourp
                 else
                     waitTimer--;
             }
-            else if (Enumerator.MoveNext())
+            else if (Step())
             {
                 if (Enumerator.Current == null)
                 {
@@ -85,11 +85,30 @@ namespace Fiourp
                     isTimer = false;
                 }
             }
-            else if (stack != null && stack.Count > 0)
-                Enumerator = stack.Pop();
             else if (ParentEntity != null)
                 SelfDestroy();
             else Enumerator = null;
+        }
+
+        //A yielded IEnumerator runs until it's done before the one that yielded it resumes. Entering and leaving it doesn't take a frame
+        private bool Step()
+        {
+            while (true)
+            {
+                if (Enumerator.MoveNext())
+                {
+                    if (Enumerator.Current is not IEnumerator nested)
+                        return true;
+
+                    stack ??= new Stack<IEnumerator>();
+                    stack.Push(Enumerator);
+                    Enumerator = nested;
+                }
+                else if (stack != null && stack.Count > 0)
+                    Enumerator = stack.Pop();
+                else
+                    return false;
+            }
         }
 
         public static IEnumerator WaitFrames(float frames)
