@@ -27,10 +27,8 @@ namespace Fiourp
                 throw new NotImplementedException();
         }
 
-        public override void Render()
-        {
-            Drawing.DrawCircleEdge(WorldPos, Radius, 0.1f, DebugColor, 1);
-        }
+        protected override void DebugRender()
+            => Drawing.DrawCircleEdge(WorldPos, Radius, 0.1f, DebugColor, 1);
 
         public override bool Contains(Vector2 point)
             => Vector2.Distance(WorldPos, point) < Radius;
