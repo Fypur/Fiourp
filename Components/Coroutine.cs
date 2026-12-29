@@ -8,6 +8,8 @@ namespace Fiourp
     public class Coroutine : Component
     {
         public IEnumerator Enumerator;
+        private const float waitTolerance = 0.0001f; //Adding up frame times doesn't land exactly on the wait
+
         private float waitTimer;
         private bool isTimer;
         private Func<bool> pausedUntil;
@@ -60,8 +62,14 @@ namespace Fiourp
                     waitTimer -= Engine.Deltatime;
                 else
                     waitTimer--;
+
+                if (waitTimer > waitTolerance)
+                    return;
+
+                waitTimer = 0;
             }
-            else if (Step())
+
+            if (Step())
             {
                 if (Enumerator.Current == null)
                 {
@@ -70,7 +78,7 @@ namespace Fiourp
                 }
                 else if (Enumerator.Current is int)
                 {
-                    waitTimer = (int)Enumerator.Current - 1; //The frame of the yield is already one of them
+                    waitTimer = (int)Enumerator.Current;
                     isTimer = false;
                 }
                 else if (Enumerator.Current is WaitForSeconds wait)
