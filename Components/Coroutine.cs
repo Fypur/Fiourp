@@ -70,7 +70,7 @@ namespace Fiourp
                 }
                 else if (Enumerator.Current is int)
                 {
-                    waitTimer = (int)Enumerator.Current;
+                    waitTimer = (int)Enumerator.Current - 1; //The frame of the yield is already one of them
                     isTimer = false;
                 }
                 else if (Enumerator.Current is WaitForSeconds wait)
@@ -111,12 +111,12 @@ namespace Fiourp
             }
         }
 
-        public static IEnumerator WaitFrames(float frames)
+        public static IEnumerator WaitFrames(int frames)
         {
             yield return frames;
         }
 
-        public static IEnumerator WaitFramesThen(float frames, Action action)
+        public static IEnumerator WaitFramesThen(int frames, Action action)
         {
             yield return frames;
             action();
