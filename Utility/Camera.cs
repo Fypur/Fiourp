@@ -46,7 +46,7 @@ namespace Fiourp
                     view = Matrix.CreateTranslation(new Vector3(-VectorHelper.Round(pos), 0.0f)) *
                            Matrix.CreateRotationZ(MathHelper.ToRadians(rotation)) *
                            Matrix.CreateScale(new Vector3(scale, 1f)) *
-                           Matrix.CreateTranslation(new Vector3(ViewportWidth / 2f, ViewportHeight / 2f, 0f));
+                           Matrix.CreateTranslation(new Vector3(ViewportWidth / 2, ViewportHeight / 2, 0f)); //Whole pixels, or tiles bleed when the size is odd
                 }
 
                 return view;
