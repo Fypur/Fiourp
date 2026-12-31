@@ -8,6 +8,8 @@ namespace Fiourp
     {
         public override UILayer Layer => UILayer.Menus;
 
+        protected virtual bool CanGoBack => true;
+
         protected float ShownTime { get; private set; }
 
         private MenuNode root;
@@ -71,7 +73,7 @@ namespace Fiourp
                 Navigate(Direction.Left);
             else if (Input.UIRight.IsAnyDown())
                 Navigate(Direction.Right);
-            else if (Input.UIActionBack.IsAnyDown())
+            else if (CanGoBack && Input.UIActionBack.IsAnyDown())
                 UI.Back();
             else
                 UpdateMouse();

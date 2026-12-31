@@ -26,8 +26,8 @@ namespace Fiourp
         public static void Remove(UIElement element)
             => elements.Remove(element);
 
-        public static T Get<T>() where T : UIElement
-            => elements.Find((element) => element is T) as T;
+        public static T Get<T>(UILayer layer) where T : UIElement
+            => elements.Find((element) => element is T && element.Layer == layer) as T;
 
         public static void Open(Menu menu)
         {
@@ -41,6 +41,15 @@ namespace Fiourp
             Remove(closed);
             closed.OnClose();
             TopMenu?.Show();
+        }
+
+        public static void CloseMenus()
+        {
+            while (TopMenu is Menu menu)
+            {
+                Remove(menu);
+                menu.OnClose();
+            }
         }
 
         public static void RebuildMenus()
@@ -59,12 +68,13 @@ namespace Fiourp
 #endif
 
             Menu topMenu = TopMenu;
+            bool menusBlocked = elements.Exists((element) => element.BlocksMenus);
             foreach (UIElement element in elements.ToArray())
             {
                 bool stopped = element.Layer == UILayer.Game && gameStopped;
-                bool underAnotherMenu = element is Menu && element != topMenu;
+                bool inactiveMenu = element is Menu && (element != topMenu || menusBlocked);
 
-                if (!stopped && !underAnotherMenu)
+                if (!stopped && !inactiveMenu)
                     element.Update();
             }
         }
@@ -72,7 +82,7 @@ namespace Fiourp
         public static void Render()
         {
             Engine.Graphics.GraphicsDevice.ScissorRectangle = Screen.Bounds;
-            Drawing.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, null, clipped);
+            Drawing.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp, null, clipped);
 
             foreach (UIElement element in elements)
                 element.Render();
@@ -82,6 +92,9 @@ namespace Fiourp
         
         public static void Draw(Rectangle rectangle, Color color)
             => Drawing.Draw(Screen.UIToScreen(rectangle), color);
+
+        public static void Draw(Texture2D texture, Rectangle rectangle, Color color)
+            => Drawing.Draw(texture, Screen.UIToScreen(rectangle), color);
 
         public static void DrawEdge(Rectangle rectangle, Color color)
             => Drawing.DrawEdge(Screen.UIToScreen(rectangle), 1, color);
