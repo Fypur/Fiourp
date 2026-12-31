@@ -9,7 +9,7 @@ namespace Fiourp
         public static GraphicsDeviceManager Graphics;
         public static ContentManager Content;
 
-        public static Vector2 ScreenSize;
+        public static Vector2 ScreenSize => new Vector2(Graphics.GraphicsDevice.PresentationParameters.BackBufferWidth, Graphics.GraphicsDevice.PresentationParameters.BackBufferHeight);
         public static float Deltatime;
 
         public static Camera Cam;
@@ -25,8 +25,6 @@ namespace Fiourp
             graphicsDevice.PreferredBackBufferWidth = windowsWidth;
             graphicsDevice.PreferredBackBufferHeight = windowHeight;
             graphicsDevice.ApplyChanges();
-
-            ScreenSize = new Vector2(graphicsDevice.PreferredBackBufferWidth, graphicsDevice.PreferredBackBufferHeight);
 
             if (renderTarget == null) renderTarget = new(graphicsDevice.GraphicsDevice, windowsWidth, windowHeight);
 

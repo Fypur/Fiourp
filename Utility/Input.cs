@@ -23,14 +23,8 @@ namespace Fiourp
         public static bool GamePadConnected => gamePadState.IsConnected;
 
         public static Vector2 ScreenMousePos { get => mouseState.Position.ToVector2(); }
-        public static Vector2 MousePos
-        {
-            get => Engine.Cam.ScreenToWorldPosition(
-            mouseState.Position.ToVector2()
-                / new Vector2(Engine.Graphics.GraphicsDevice.Viewport.Width, Engine.Graphics.GraphicsDevice.Viewport.Height)
-                * new Vector2(Engine.Cam.ViewportWidth, Engine.Cam.ViewportHeight
-                    ));
-        }
+        public static Vector2 UIMousePos => Screen.ScreenToUI(ScreenMousePos);
+        public static Vector2 MousePos => Screen.UIToWorld(UIMousePos);
 
         //TODO: Should be removed from here and moved into Unnamed
         public static ControlList UIAction1 = new ControlList(Keys.Enter, Buttons.A, Keys.C, Keys.Space, Keys.I);

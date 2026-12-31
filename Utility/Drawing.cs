@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using FontStashSharp;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -202,6 +203,9 @@ namespace Fiourp
         public static void DrawString(string text, Vector2 position, Color color, SpriteFont font, Vector2 origin, Vector2 scale, float rotation)
             => spriteBatch.DrawString(font, text, position, color, rotation, origin,
                 scale, SpriteEffects.None, 0.25f);
+
+        public static void DrawString(string text, Vector2 position, Color color, SpriteFontBase font)
+            => font.DrawText(spriteBatch, text, position, color);
 
         public static void DrawLine(Vector2 begin, Vector2 end, Color color, int thickness = 1)
         {

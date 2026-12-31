@@ -1,5 +1,6 @@
 ﻿using AsepriteDotNet.Aseprite;
 using AsepriteDotNet.Aseprite.Types;
+using FontStashSharp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -30,7 +31,7 @@ namespace Fiourp
         public static Dictionary<string, Texture2D> Textures = new();
         public static Dictionary<string, Texture2D> Objects = new();
         public static Dictionary<string, Effect> PixelShaders = new();
-        public static Dictionary<string, Dictionary<string, SpriteFont>> Fonts = LoadFonts();
+        public static Dictionary<string, FontSystem> Fonts = LoadFonts();
 
         private static Dictionary<string, AsepriteData> asepriteFiles = new();
 
@@ -197,28 +198,22 @@ namespace Fiourp
         private static string CombinePath(string path, string subPath)
             => subPath == "" ? path : path + "/" + subPath;
 
-        private static Dictionary<string, Dictionary<string, SpriteFont>> LoadFonts()
+        private static Dictionary<string, FontSystem> LoadFonts()
         {
-            if (!Directory.Exists(Content.RootDirectory + "/Fonts"))
-                return null;
+            Dictionary<string, FontSystem> fonts = new();
 
-            DirectoryInfo dir = new DirectoryInfo(Content.RootDirectory + "/Fonts");
+            string fontsDir = Content.RootDirectory + "/Fonts";
+            if (!Directory.Exists(fontsDir))
+                return fonts;
 
-            Dictionary<string, Dictionary<string, SpriteFont>> d = new Dictionary<string, Dictionary<string, SpriteFont>>();
-
-            foreach (DirectoryInfo directory in dir.GetDirectories())
+            foreach (string file in Directory.GetFiles(fontsDir, "*.ttf", SearchOption.AllDirectories))
             {
-                string key = Path.GetFileNameWithoutExtension(directory.Name);
-                d[key] = new Dictionary<string, SpriteFont>();
-
-                foreach (FileInfo file in directory.GetFiles())
-                {
-                    string fileName = Path.GetFileNameWithoutExtension(file.Name);
-                    d[key][fileName] = Content.Load<SpriteFont>("./Fonts/" + directory.Name + "/" + fileName);
-                }
+                FontSystem font = new FontSystem(new FontSystemSettings() { PremultiplyAlpha = false });
+                font.AddFont(File.ReadAllBytes(file));
+                fonts[Path.GetFileNameWithoutExtension(file)] = font;
             }
 
-            return d;
+            return fonts;
         }
 
         public static string[] GetAllFMODBanksPaths()

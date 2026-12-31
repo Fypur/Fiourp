@@ -7,8 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FontStashSharp.MonoGame" Version="1.3.9" />
     <PackageReference Include="MonoGame.Aseprite" Version="6.3.2" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4.1" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" /> <!-- Avoids a restore warning from FontStashSharp -->
   </ItemGroup>
 
   <!-- Native FMOD libraries, loaded from the output folder by FMOD/FmodLoader.cs. -->

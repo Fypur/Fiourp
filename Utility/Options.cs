@@ -1,73 +1,44 @@
 ﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Fiourp
 {
     public static class Options
     {
-        private static int lowestResolutionX = 320;
-        public static int DefaultUISizeMultiplier = 4;
-        public static Vector2 DefaultScreenSize => new Vector2(lowestResolutionX, lowestResolutionX / 16 * 9) * DefaultUISizeMultiplier;
+        private const int baseWidth = 320;
+        private const int baseHeight = 180;
 
-        public static int CurrentScreenSizeMultiplier { get; private set; }
-        private static int resolutionMultiplierBeforeFullScreen;
+        public static int Size { get; private set; } = 4;
+        public static bool IsFullScreen => Engine.Graphics.IsFullScreen;
 
-        static Options()
+        public static void SetSize(int size)
         {
-            CurrentScreenSizeMultiplier = DefaultUISizeMultiplier;
+            Size = size;
+
+            if (!IsFullScreen)
+                ApplyWindow(baseWidth * Size, baseHeight * Size, false);
         }
 
-        public static void FullScreen()
+        public static void SetFullScreen(bool fullScreen)
         {
-            GraphicsDeviceManager graphics = Engine.Graphics;
+            if (fullScreen == IsFullScreen)
+                return;
 
-            if (!Engine.Graphics.IsFullScreen)
-            {
-                resolutionMultiplierBeforeFullScreen = CurrentScreenSizeMultiplier;
-                SetSize((int)(graphics.GraphicsDevice.Adapter.CurrentDisplayMode.Width / lowestResolutionX));
-                graphics.ToggleFullScreen();
-            }
+            DisplayMode display = Engine.Graphics.GraphicsDevice.Adapter.CurrentDisplayMode;
 
+            if (fullScreen)
+                ApplyWindow(display.Width, display.Height, true);
             else
-            {
-                graphics.ToggleFullScreen();
-                SetSize(resolutionMultiplierBeforeFullScreen);
-            }
+                ApplyWindow(baseWidth * Size, baseHeight * Size, false);
         }
 
-        public static void SetSize(int multiplier)
-        {
-            int oldMult = CurrentScreenSizeMultiplier;
-            CurrentScreenSizeMultiplier = multiplier;
-
-            /*foreach (UIElement element in Engine.CurrentMap.Data.UIElements)
-                SetUIStatsForSize(element, oldMult, multiplier);*/
-
-            SetScreenSize(new Vector2(lowestResolutionX, lowestResolutionX / 16 * 9) * multiplier);
-        }
-
-        /*private static void SetUIStatsForSize(UIElement element, int oldMult, int newMult)
-        {
-            void SetStats(UIElement element, int oldMult, int newMult)
-            {
-                element.previousPos += element.Pos / oldMult * newMult - element.Pos;
-                element.PreviousExactPos += element.Pos - element.Pos / oldMult * newMult;
-
-                element.Pos = element.Pos / oldMult * newMult;
-                element.Size = element.Size / oldMult * newMult;
-                element.OnSizeChange();
-            }
-
-            SetStats(element, oldMult, newMult);
-            foreach (UIElement child in element.Children)
-                SetUIStatsForSize(child, oldMult, newMult);
-        }*/
-
-        private static void SetScreenSize(Vector2 screenSize)
+        private static void ApplyWindow(int width, int height, bool fullScreen)
         {
             GraphicsDeviceManager graphics = Engine.Graphics;
-            Engine.ScreenSize = screenSize;
-            graphics.PreferredBackBufferWidth = (int)Engine.ScreenSize.X;
-            graphics.PreferredBackBufferHeight = (int)Engine.ScreenSize.Y;
+            graphics.HardwareModeSwitch = false; //Borderless
+            graphics.PreferredBackBufferWidth = width;
+            graphics.PreferredBackBufferHeight = height;
+            graphics.IsFullScreen = fullScreen;
             graphics.ApplyChanges();
         }
     }
