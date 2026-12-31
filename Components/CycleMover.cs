@@ -28,9 +28,9 @@ namespace Fiourp
             EasingFunction = easingfunction ?? Ease.None;
         }
 
-        public CycleMover(Vector2 position, int width, int height, bool goingForwards, Vector2[] positions, float[] timesBetweenPositions, Func<float, float> easingfunction, out Vector2 initPos)
+        public CycleMover(Vector2 position, bool goingForwards, Vector2[] positions, float[] timesBetweenPositions, Func<float, float> easingfunction, out Vector2 initPos)
         {
-            initPos = InitPos(position, positions, timesBetweenPositions, width, height, goingForwards, out int currentIndex, out float currentTime, out bool direction);
+            initPos = InitPos(position, positions, timesBetweenPositions, easingfunction ?? Ease.None, goingForwards, out int currentIndex, out float currentTime, out bool direction);
 
             if (timesBetweenPositions.Length != positions.Length - 1)
                 throw new Exception("Times between positions and positions amounts are not synced");
@@ -82,12 +82,11 @@ namespace Fiourp
                 ParentEntity.AddComponent(MovingTimer);
         }
 
-        private static Vector2 InitPos(Vector2 position, Vector2[] positions, float[] timesBetweenPositions, int width, int height, bool goingForwards, out int currentIndex, out float currentTime, out bool direction)
+        private static Vector2 InitPos(Vector2 position, Vector2[] positions, float[] timesBetweenPositions, Func<float, float> easingFunction, bool goingForwards, out int currentIndex, out float currentTime, out bool direction)
         {
             if (timesBetweenPositions.Length != positions.Length - 1)
                 throw new Exception("Times between positions and positions amounts are not synced");
 
-            position += new Vector2(width / 2, height / 2);
             currentIndex = -1;
             float minDistance = float.PositiveInfinity;
             Vector2 final = position;
@@ -113,7 +112,8 @@ namespace Fiourp
             Vector2 beginPos = positions[currentIndex];
             Vector2 nextPos = positions[nextIndex];
 
-            currentTime = Vector2.Distance(beginPos, final) / Vector2.Distance(beginPos, nextPos) * timesBetweenPositions[currentIndex + (goingForwards ? 0 : -1)];
+            float progress = Vector2.Distance(beginPos, final) / Vector2.Distance(beginPos, nextPos);
+            currentTime = InverseEase(easingFunction, progress) * timesBetweenPositions[currentIndex + (goingForwards ? 0 : -1)];
 
             direction = goingForwards;
             if (final == nextPos)
@@ -123,8 +123,27 @@ namespace Fiourp
                 direction = !goingForwards;
             }
 
-            //final -= new Vector2(width / 2, height / 2);
             return final;
+        }
+
+        //The time at which the easing reaches that progress
+        private static float InverseEase(Func<float, float> easingFunction, float progress)
+        {
+            const int iterations = 20;
+
+            float min = 0;
+            float max = 1;
+
+            for (int i = 0; i < iterations; i++)
+            {
+                float middle = (min + max) / 2;
+                if (easingFunction(middle) < progress)
+                    min = middle;
+                else
+                    max = middle;
+            }
+
+            return progress == 0 ? 0 : max;
         }
 
         private void StartTimer()
