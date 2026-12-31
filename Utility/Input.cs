@@ -23,13 +23,23 @@ namespace Fiourp
         public static bool GamePadConnected => gamePadState.IsConnected;
 
         public static Vector2 ScreenMousePos { get => mouseState.Position.ToVector2(); }
+        //On the desktop and not in the window, as moving or resizing the window isn't moving the mouse
+        public static bool MouseMoved { get; private set; }
+        private static Point desktopMousePos;
+
         public static Vector2 UIMousePos => Screen.ScreenToUI(ScreenMousePos);
         public static Vector2 MousePos => Screen.UIToWorld(UIMousePos);
 
         //TODO: Should be removed from here and moved into Unnamed
         public static ControlList UIAction1 = new ControlList(Keys.Enter, Buttons.A, Keys.C, Keys.Space, Keys.I);
-        public static ControlList UIActionBack = new ControlList(Keys.Escape, Buttons.B, Keys.X, Keys.O);
+        public static ControlList UIActionBack = new ControlList(Keys.Escape, Buttons.B, Buttons.Start, Keys.X, Keys.O);
         public static ControlList ButtonClear = new ControlList(Keys.V, Buttons.Y);
+        public static ControlList UIUp = new ControlList(Keys.Up, Buttons.LeftThumbstickUp, Buttons.DPadUp);
+        public static ControlList UIDown = new ControlList(Keys.Down, Buttons.LeftThumbstickDown, Buttons.DPadDown);
+        public static ControlList UILeft = new ControlList(Keys.Left, Buttons.LeftThumbstickLeft, Buttons.DPadLeft);
+        public static ControlList UIRight = new ControlList(Keys.Right, Buttons.LeftThumbstickRight, Buttons.DPadRight);
+
+        private static List<Control> ignoredControls = new();
 
         public struct State
         {
@@ -49,7 +59,22 @@ namespace Fiourp
             kbState = Keyboard.GetState();
             mouseState = Mouse.GetState();
             gamePadState = GamePad.GetState(0);
+
+            Point previousDesktopMousePos = desktopMousePos;
+            desktopMousePos = mouseState.Position + Engine.Window.ClientBounds.Location;
+            MouseMoved = desktopMousePos != previousDesktopMousePos;
+
+            List<Control> previouslyIgnored = ignoredControls;
+            ignoredControls = new();
+            ignoredControls = previouslyIgnored.FindAll((control) => control.Is());
         }
+
+        //So that the key that closes a menu doesn't also make the player jump for example
+        public static void IgnorePressedUntilReleased()
+            => ignoredControls.AddRange(GetPressedControls());
+
+        public static bool IsIgnored(Control control)
+            => ignoredControls.Contains(control);
 
         public static void UpdateOldState()
         {
@@ -186,6 +211,8 @@ namespace Fiourp
 
         public bool IsDown()
         {
+            if (Input.IsIgnored(this))
+                return false;
             if (Key is Keys k)
                 return Input.GetKeyDown(k);
             if (MouseButton is MouseButton m)
@@ -197,6 +224,8 @@ namespace Fiourp
 
         public bool Is()
         {
+            if (Input.IsIgnored(this))
+                return false;
             if (Key is Keys k)
                 return Input.GetKey(k);
             if (MouseButton is MouseButton m)
@@ -290,6 +319,15 @@ namespace Fiourp
             return returned;
         }
 
+        //Unlike IsDown, even when another control of the list is already held
+        public bool IsAnyDown()
+        {
+            foreach (Control c in Controls)
+                if (c.IsDown())
+                    return true;
+            return false;
+        }
+
         public bool Is()
         {
             foreach (Control c in Controls)
@@ -316,7 +354,7 @@ namespace Fiourp
             => Controls.Add(control);
 
         public void Remove(Control control)
-            => Controls.Add(control);
+            => Controls.Remove(control);
 
         public string GetAllControlNames()
             => GetAllControlNames(", ");

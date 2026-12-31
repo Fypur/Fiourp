@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System;
 
 namespace Fiourp
 {
@@ -7,13 +8,15 @@ namespace Fiourp
     {
         private const int baseWidth = 320;
         private const int baseHeight = 180;
+        private static DisplayMode Display => Engine.Graphics.GraphicsDevice.Adapter.CurrentDisplayMode;
 
         public static int Size { get; private set; } = 4;
+        public static int MaxSize => Math.Max(Math.Min(Display.Width / baseWidth, Display.Height / baseHeight), 1);
         public static bool IsFullScreen => Engine.Graphics.IsFullScreen;
 
         public static void SetSize(int size)
         {
-            Size = size;
+            Size = Math.Clamp(size, 1, MaxSize);
 
             if (!IsFullScreen)
                 ApplyWindow(baseWidth * Size, baseHeight * Size, false);
@@ -24,10 +27,8 @@ namespace Fiourp
             if (fullScreen == IsFullScreen)
                 return;
 
-            DisplayMode display = Engine.Graphics.GraphicsDevice.Adapter.CurrentDisplayMode;
-
             if (fullScreen)
-                ApplyWindow(display.Width, display.Height, true);
+                ApplyWindow(Display.Width, Display.Height, true);
             else
                 ApplyWindow(baseWidth * Size, baseHeight * Size, false);
         }

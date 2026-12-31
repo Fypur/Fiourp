@@ -7,6 +7,7 @@ namespace Fiourp
     public static class Engine
     {
         public static GraphicsDeviceManager Graphics;
+        public static GameWindow Window;
         public static ContentManager Content;
 
         public static Vector2 ScreenSize => new Vector2(Graphics.GraphicsDevice.PresentationParameters.BackBufferWidth, Graphics.GraphicsDevice.PresentationParameters.BackBufferHeight);
@@ -18,9 +19,10 @@ namespace Fiourp
         public static RenderTarget2D PrimitivesRenderTarget;
         public static RenderTarget2D LightsRenderTarget;
 
-        public static void Initialize(GraphicsDeviceManager graphicsDevice, ContentManager content, int windowsWidth, int windowHeight, RenderTarget2D renderTarget, string XMLPath)
+        public static void Initialize(GraphicsDeviceManager graphicsDevice, GameWindow window, ContentManager content, int windowsWidth, int windowHeight, RenderTarget2D renderTarget, string XMLPath)
         {
             Graphics = graphicsDevice;
+            Window = window;
             Content = content;
             graphicsDevice.PreferredBackBufferWidth = windowsWidth;
             graphicsDevice.PreferredBackBufferHeight = windowHeight;
