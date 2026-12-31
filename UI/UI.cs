@@ -8,6 +8,8 @@ namespace Fiourp
 {
     public static class UI
     {
+        private const float lineSpacing = 1.25f;
+
         public static UITheme Theme = new UITheme();
 
         public static float Deltatime { get; private set; }
@@ -25,6 +27,9 @@ namespace Fiourp
 
         public static void Remove(UIElement element)
             => elements.Remove(element);
+
+        public static void RemoveAll(UILayer layer)
+            => elements.RemoveAll((element) => element.Layer == layer);
 
         public static T Get<T>(UILayer layer) where T : UIElement
             => elements.Find((element) => element is T && element.Layer == layer) as T;
@@ -71,7 +76,7 @@ namespace Fiourp
             bool menusBlocked = elements.Exists((element) => element.BlocksMenus);
             foreach (UIElement element in elements.ToArray())
             {
-                bool stopped = element.Layer == UILayer.Game && gameStopped;
+                bool stopped = element.Layer < UILayer.Menus && gameStopped;
                 bool inactiveMenu = element is Menu && (element != topMenu || menusBlocked);
 
                 if (!stopped && !inactiveMenu)
@@ -102,8 +107,16 @@ namespace Fiourp
         //An alignment of 0 is the left or the top of the area, and 1 the right or the bottom i.e center is (0.5, 0.5)
         public static void DrawText(string text, Rectangle area, Vector2 alignment, float size, Color color, string fontID = null)
         {
-            Vector2 textSize = new Vector2(MeasureText(text, size, fontID).X, size);
-            DrawText(text, area.Location.ToVector2() + (area.Size.ToVector2() - textSize) * alignment, size, color, fontID);
+            string[] lines = text.Split('\n');
+            float lineHeight = size * lineSpacing;
+            float y = area.Y + (area.Height - size - lineHeight * (lines.Length - 1)) * alignment.Y;
+
+            foreach (string line in lines)
+            {
+                float x = area.X + (area.Width - MeasureText(line, size, fontID).X) * alignment.X;
+                DrawText(line, new Vector2(x, y), size, color, fontID);
+                y += lineHeight;
+            }
         }
 
         public static void DrawText(string text, Vector2 position, float size, Color color, string fontID = null)

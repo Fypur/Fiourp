@@ -1,6 +1,6 @@
 ﻿namespace Fiourp
 {
-    public enum UILayer { Game, Menus, OverMenus }
+    public enum UILayer { World, Game, Menus, OverMenus }
 
     public abstract class UIElement
     {
