@@ -25,7 +25,6 @@ namespace Fiourp
         {
             Vector2 init = RenderTargetPosition + new Vector2(Lighting.MaxLightSize) / 2;
             Drawing.DrawFilledArc(init, Length, Direction - Range / 2, Direction + Range / 2, 0.03f, InsideColor, OutsideColor);
-            //Drawing.DrawCircle(init, Length, 0.03f, InsideColor, OutsideColor);
         }
     }
 }

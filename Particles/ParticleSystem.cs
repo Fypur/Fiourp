@@ -14,36 +14,10 @@ namespace Fiourp
         { }
 
 
-        /*public void AddParticles(int particleNumber, float lifetime, Vector2 minParticleSize, Vector2 maxParticleSize, Color originColor, Color towardsColor, Sprite[] particleSprites, float minTime, float maxTime, Vector2 initVelocity)
-        {
-            for (int i = 0; i < particleNumber; i++)
-            {
-                AddComponent(new Timer(NextFloat(random, minTime, maxTime), null, () =>
-                {
-                    Vector2 pos = Pos + new Vector2(Width * (float)random.NextDouble(), Height * (float)(random.NextDouble()));
-                    Vector2 size = random.VectorBetween(minParticleSize, maxParticleSize);
-                    Sprite sprite = particleSprites[random.Next(particleSprites.Length - 1)].Copy();
-                    sprite.Color = originColor;
-
-                    Particle p = new Particle(this, pos, (int)size.X, (int)size.Y, lifetime, initVelocity, sprite);
-                    p.TowardsColor = towardsColor;
-                
-                Particles.Add(p);
-                    
-                }));
-            }
-        }*/
-
         public void Emit(Particle particle)
         {
             Particles[index] = particle;
             index++;
-
-            /*{
-                maxParticles = 3000;
-                Particles = new Particle[maxParticles];
-            }*/
-
 
             if (index >= maxParticles)
                 index = 0;

@@ -128,7 +128,6 @@ namespace Fiourp
                 case -1:
                     contact.Colliding = false;
                     return contact;
-                //throw new Exception("Clipping called even though there is no collision");
                 default:
                     throw new Exception("sat axis index is not within expected bounds");
             }

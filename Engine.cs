@@ -34,8 +34,6 @@ namespace Fiourp
             PrimitivesRenderTarget = new RenderTarget2D(renderTarget.GraphicsDevice, renderTarget.Width, renderTarget.Height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             LightsRenderTarget = new RenderTarget2D(renderTarget.GraphicsDevice, Lighting.LightsTargetSize, Lighting.LightsTargetSize, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
 
-            //graphicsDevice.GraphicsDevice.SetRenderTargets(RenderTarget, PrimitivesRenderTarget);
-
             DataManager.Initialize(XMLPath);
 
             Audio.Initialize();
